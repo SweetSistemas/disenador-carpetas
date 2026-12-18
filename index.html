@@ -150,17 +150,13 @@
   </form>
 </dialog>
 
-<script type="module">
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+<script>
 
 // ===== Configuración de Supabase (la clave publishable es pública, no es un secreto) =====
 const SUPABASE_URL = "https://bcmvxtqxfrfynanswjkp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Qz5fDbxcbmAO01nVnheFlg_80RDzICq";
-// Poner a true cuando la plantilla de correo incluya el código ({{ .Token }}); requiere SMTP propio en Supabase
-const MOSTRAR_CODIGO = false;
 const ESTABLECIMIENTOS = ["Sweet Rooms", "Sweet Hoteles Valencia", "Sweet Hoteles Denia"];
 
-const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", persistSession: true, detectSessionInUrl: true } });
 
 // ===== Utilidades =====
 const $ = (sel) => document.querySelector(sel);
@@ -195,8 +191,23 @@ function fallo(e) {
   aviso("Algo ha fallado: " + (e && e.message ? e.message : e), true);
 }
 
-// Lanza el error de Supabase si lo hay; devuelve los datos si no
-function ok({ data, error }) { if (error) throw error; return data; }
+// ===== API de Supabase (REST) =====
+async function api(ruta, opciones = {}) {
+  const resp = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {
+    ...opciones,
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(opciones.headers || {}) },
+  });
+  const txt = await resp.text();
+  const datos = txt ? JSON.parse(txt) : null;
+  if (!resp.ok) {
+    const msg = (datos && datos.message) || resp.statusText;
+    if (/sesión ha caducado/.test(msg)) { cerrarSesionLocal(); aviso(msg, true); enrutar(); }
+    throw new Error(msg);
+  }
+  return datos;
+}
+const leer = (ruta) => api(ruta);
+const rpc = (funcion, args = {}) => api("rpc/" + funcion, { method: "POST", body: JSON.stringify({ p_token: token, ...args }) });
 
 function nuevoId() {
   return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
@@ -220,18 +231,30 @@ function normalizar(lista) {
 function clonar(lista) { return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, hijos: clonar(c.hijos) })); }
 function todosLosIds(lista, out = []) { for (const c of lista) { out.push(c.id); todosLosIds(c.hijos, out); } return out; }
 
-function nombreAutor(p) {
-  return p.autor ? `${p.autor.nombre} (${p.autor.puesto}, ${p.autor.establecimiento})` : "Sin autor";
+function nombreAutor(p, ctx) {
+  const a = ctx.usuarios[p.usuario_id];
+  return a ? `${a.nombre} (${a.puesto}, ${a.establecimiento})` : "Usuario eliminado";
 }
 
-// ===== Sesión y perfil =====
-let sesion = null;   // sesión de Supabase Auth
-let perfil = null;   // { id, nombre, puesto, establecimiento, es_admin }
+// ===== Sesión y usuario =====
+let token = localStorage.getItem("dc_token") || null;
+let perfil = null;   // usuario que ha entrado: { id, nombre, puesto, establecimiento, es_admin }
 
-async function cargarPerfil() {
-  if (!sesion) { perfil = null; return; }
-  const r = ok(await sb.from("perfiles").select("id,nombre,puesto,establecimiento,es_admin").eq("id", sesion.user.id).maybeSingle());
-  perfil = r || null;
+function guardarSesion(r) {
+  token = r.token; perfil = r.usuario;
+  localStorage.setItem("dc_token", token);
+}
+function cerrarSesionLocal() {
+  token = null; perfil = null; editor = null; editorSucio = false;
+  localStorage.removeItem("dc_token");
+  localStorage.removeItem("dc_editor");
+}
+async function salir() {
+  if (editorSucio && !confirm("Tienes cambios sin guardar en el editor. ¿Salir igualmente?")) return;
+  try { await rpc("salir"); } catch {}
+  cerrarSesionLocal();
+  location.hash = "#/";
+  enrutar();
 }
 
 function pintarCabecera() {
@@ -241,93 +264,153 @@ function pintarCabecera() {
   const h = location.hash || "#/";
   menu.append(
     el("a", { href: "#/", class: h === "#/" ? "activo" : null }, "Propuestas"),
-    el("a", { href: "#/mis", class: h === "#/mis" ? "activo" : null }, "Mis propuestas"));
+    el("a", { href: "#/mis", class: h === "#/mis" ? "activo" : null }, "Mis propuestas"),
+    perfil.es_admin ? el("a", { href: "#/usuarios", class: h === "#/usuarios" ? "activo" : null }, "Usuarios") : null);
   u.append(
-    el("a", { href: "#/perfil", title: "Editar mi perfil", style: "color:inherit" }, el("strong", { text: perfil.nombre }), perfil.es_admin ? " (admin)" : ""),
+    el("a", { href: "#/perfil", title: "Mi perfil y PIN", style: "color:inherit" }, el("strong", { text: perfil.nombre }), perfil.es_admin ? " (admin)" : ""),
     " · ",
-    el("button", { class: "enlace", onclick: async () => { await sb.auth.signOut(); } }, "Salir"));
+    el("button", { class: "enlace", onclick: salir }, "Salir"));
 }
 
-// ----- Pantalla de acceso por email -----
-function vistaEntrar() {
-  const email = el("input", { type: "email", required: true, autocomplete: "email", placeholder: "tu.correo@empresa.com", style: "width:100%" });
-  const caja = el("div", { class: "caja" });
-
-  const pasoEmail = () => caja.replaceChildren(
-    el("h1", { text: "Entrar" }),
-    el("p", { class: "meta", text: "Escribe tu correo y te enviaremos un enlace para entrar. No hace falta contraseña." }),
-    el("form", { onsubmit: async (ev) => {
-      ev.preventDefault();
-      const btn = ev.submitter; btn.disabled = true;
-      const { error } = await sb.auth.signInWithOtp({ email: email.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
-      btn.disabled = false;
-      if (error) {
-        const msg = /rate limit/i.test(error.message) ? "Se han enviado demasiados correos en poco tiempo. Espera un rato y vuelve a intentarlo." : error.message;
-        aviso("No se pudo enviar el correo: " + msg, true);
-        return;
-      }
-      pasoCodigo();
-    } },
-      el("label", { text: "Correo electrónico" }), email,
-      el("div", { class: "botones" }, el("button", { class: "principal", type: "submit" }, "Enviarme el enlace"))));
-
-  const pasoCodigo = () => {
-    const codigo = el("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "10", placeholder: "123456", style: "width:100%" });
-    caja.replaceChildren(
-      el("h1", { text: "Revisa tu correo" }),
-      el("p", {}, "Te hemos enviado un correo a ", el("strong", { text: email.value.trim() }), ". Pulsa el enlace que contiene para entrar."),
-      MOSTRAR_CODIGO ? el("p", { class: "meta", text: "Si abres el correo en otro dispositivo (por ejemplo el móvil), escribe aquí el código que aparece en él." })
-                     : el("p", { class: "meta", text: "Abre el enlace en el ordenador donde quieras usar la web. Si te llega al móvil, puedes reenviarte el correo o copiar el enlace al navegador del ordenador." }),
-      el("form", { style: MOSTRAR_CODIGO ? null : "display:none", onsubmit: async (ev) => {
-        ev.preventDefault();
-        const { error } = await sb.auth.verifyOtp({ email: email.value.trim(), token: codigo.value.trim(), type: "email" });
-        if (error) aviso("Código incorrecto o caducado. Pide un correo nuevo si hace falta.", true);
-      } },
-        el("label", { text: "Código del correo" }), codigo,
-        el("div", { class: "botones" },
-          el("button", { type: "button", onclick: pasoEmail }, "Usar otro correo"),
-          el("button", { class: "principal", type: "submit" }, "Entrar con el código"))),
-      MOSTRAR_CODIGO ? null : el("div", { class: "botones" }, el("button", { type: "button", onclick: pasoEmail }, "Usar otro correo")),
-      el("p", { class: "ayuda", text: "¿No llega? Mira en la carpeta de correo no deseado. El enlace caduca en una hora." }));
-  };
-
-  pasoEmail();
-  app.replaceChildren(caja);
+function campoPin(placeholder = "4 cifras") {
+  return el("input", { type: "password", inputmode: "numeric", pattern: "[0-9]{4}", maxlength: "4", required: true, autocomplete: "off", placeholder, style: "width:100%;letter-spacing:4px" });
 }
-
-// ----- Crear o editar perfil -----
-function vistaPerfil() {
-  const nuevo = !perfil;
-  const nombre = el("input", { type: "text", maxlength: "60", required: true, value: perfil ? perfil.nombre : "", placeholder: "Nombre y apellido" });
-  const puesto = el("input", { type: "text", maxlength: "60", required: true, value: perfil ? perfil.puesto : "", placeholder: "Ej.: Recepción, Mantenimiento, Dirección…" });
+function selectEstablecimiento(valor = "") {
   const est = el("select", { required: true },
     el("option", { value: "", text: "Elige tu establecimiento…" }),
     ESTABLECIMIENTOS.map((e) => el("option", { value: e, text: e })));
-  est.value = perfil ? perfil.establecimiento : "";
+  est.value = valor;
+  return est;
+}
 
-  app.replaceChildren(el("div", { class: "caja" },
-    el("h1", { text: nuevo ? "Completa tu perfil" : "Mi perfil" }),
-    el("p", { class: "meta" }, nuevo ? "Es la primera vez que entras. Así sabremos quién propone qué." : "Correo: ", nuevo ? null : el("strong", { text: sesion.user.email })),
+// ----- Pantalla de acceso: elegir usuario + PIN, o crear usuario -----
+async function vistaEntrar(modo = "entrar") {
+  const caja = el("div", { class: "caja" });
+  app.replaceChildren(caja);
+
+  if (modo === "crear") {
+    const nombre = el("input", { type: "text", maxlength: "60", required: true, placeholder: "Nombre y apellido" });
+    const puesto = el("input", { type: "text", maxlength: "60", required: true, placeholder: "Ej.: Recepción, Mantenimiento, Dirección…" });
+    const est = selectEstablecimiento();
+    const pin1 = campoPin(), pin2 = campoPin("Repite el PIN");
+    caja.append(
+      el("h1", { text: "Crear usuario" }),
+      el("p", { class: "meta", text: "Así sabremos quién propone qué. Elige un PIN de 4 cifras que recuerdes: lo necesitarás para entrar." }),
+      el("form", { onsubmit: async (ev) => {
+        ev.preventDefault();
+        if (!/^[0-9]{4}$/.test(pin1.value)) { aviso("El PIN debe tener 4 cifras", true); return; }
+        if (pin1.value !== pin2.value) { aviso("Los dos PIN no coinciden", true); return; }
+        const btn = ev.submitter; btn.disabled = true;
+        try {
+          guardarSesion(await api("rpc/crear_usuario", { method: "POST", body: JSON.stringify({
+            p_nombre: nombre.value, p_puesto: puesto.value, p_establecimiento: est.value, p_pin: pin1.value }) }));
+          aviso("¡Bienvenido/a, " + perfil.nombre + "!");
+          location.hash = "#/"; enrutar();
+        } catch (e) { fallo(e); btn.disabled = false; }
+      } },
+        el("label", { text: "Nombre" }), nombre,
+        el("label", { text: "Puesto" }), puesto,
+        el("label", { text: "Establecimiento" }), est,
+        el("label", { text: "PIN" }), pin1, el("div", { style: "height:8px" }), pin2,
+        el("div", { class: "botones" },
+          el("button", { type: "button", onclick: () => vistaEntrar("entrar") }, "Ya tengo usuario"),
+          el("button", { class: "principal", type: "submit" }, "Crear y entrar"))));
+    return;
+  }
+
+  caja.append(el("p", { class: "cargando", text: "Cargando usuarios…" }));
+  let usuarios;
+  try { usuarios = await leer("usuarios?select=id,nombre,puesto,establecimiento&order=nombre"); }
+  catch (e) { fallo(e); return; }
+
+  const sel = el("select", { required: true },
+    el("option", { value: "", text: "Busca tu nombre…" }),
+    ESTABLECIMIENTOS.map((est) => {
+      const deEste = usuarios.filter((u) => u.establecimiento === est);
+      return deEste.length ? el("optgroup", { label: est }, deEste.map((u) => el("option", { value: u.id, text: `${u.nombre} · ${u.puesto}` }))) : null;
+    }));
+  const ultimo = localStorage.getItem("dc_ultimo_usuario");
+  if (ultimo && usuarios.some((u) => u.id === ultimo)) sel.value = ultimo;
+  const pin = campoPin();
+
+  caja.replaceChildren(
+    el("h1", { text: "Entrar" }),
+    el("p", { class: "meta", text: "Elige tu nombre y escribe tu PIN." }),
     el("form", { onsubmit: async (ev) => {
       ev.preventDefault();
-      const datos = { nombre: nombre.value.trim().replace(/\s+/g, " "), puesto: puesto.value.trim(), establecimiento: est.value };
-      if (datos.nombre.length < 2 || datos.puesto.length < 2 || !datos.establecimiento) { aviso("Rellena los tres campos", true); return; }
+      const btn = ev.submitter; btn.disabled = true;
       try {
-        if (nuevo) ok(await sb.from("perfiles").insert({ id: sesion.user.id, ...datos }));
-        else ok(await sb.from("perfiles").update(datos).eq("id", perfil.id));
-        await cargarPerfil();
-        pintarCabecera();
-        aviso(nuevo ? "¡Bienvenido/a!" : "Perfil guardado");
-        location.hash = "#/";
-        if (nuevo) enrutar();
-      } catch (e) { fallo(e); }
+        const r = await api("rpc/entrar", { method: "POST", body: JSON.stringify({ p_usuario_id: sel.value, p_pin: pin.value }) });
+        btn.disabled = false;
+        if (r.error) { aviso(r.error, true); pin.value = ""; pin.focus(); return; }
+        guardarSesion(r);
+        localStorage.setItem("dc_ultimo_usuario", perfil.id);
+        aviso(r.pin_nuevo ? "Has elegido tu PIN. ¡Recuérdalo para la próxima vez!" : "¡Hola, " + perfil.nombre + "!");
+        location.hash = location.hash || "#/"; enrutar();
+      } catch (e) { fallo(e); btn.disabled = false; }
     } },
-      el("label", { text: "Nombre" }), nombre,
-      el("label", { text: "Puesto" }), puesto,
-      el("label", { text: "Establecimiento" }), est,
+      el("label", { text: "Usuario" }), sel,
+      el("label", { text: "PIN" }), pin,
       el("div", { class: "botones" },
-        nuevo ? null : el("a", { class: "boton", href: "#/" }, "Cancelar"),
-        el("button", { class: "principal", type: "submit" }, nuevo ? "Empezar" : "Guardar")))));
+        el("button", { type: "button", onclick: () => vistaEntrar("crear") }, "Soy nuevo: crear usuario"),
+        el("button", { class: "principal", type: "submit" }, "Entrar"))),
+    el("p", { class: "ayuda", text: "¿Has olvidado tu PIN? Pide al administrador que te lo restablezca; la próxima vez que entres, el PIN que escribas será el nuevo." }));
+  (sel.value ? pin : sel).focus();
+}
+
+// ----- Mi perfil y cambio de PIN -----
+function vistaPerfil() {
+  const nombre = el("input", { type: "text", maxlength: "60", required: true, value: perfil.nombre });
+  const puesto = el("input", { type: "text", maxlength: "60", required: true, value: perfil.puesto });
+  const est = selectEstablecimiento(perfil.establecimiento);
+  const pin1 = campoPin("Nuevo PIN"), pin2 = campoPin("Repite el nuevo PIN");
+
+  app.replaceChildren(
+    el("div", { class: "caja" },
+      el("h1", { text: "Mi perfil" }),
+      el("form", { onsubmit: async (ev) => {
+        ev.preventDefault();
+        try {
+          perfil = await rpc("editar_perfil", { p_nombre: nombre.value, p_puesto: puesto.value, p_establecimiento: est.value });
+          pintarCabecera(); aviso("Perfil guardado");
+        } catch (e) { fallo(e); }
+      } },
+        el("label", { text: "Nombre" }), nombre,
+        el("label", { text: "Puesto" }), puesto,
+        el("label", { text: "Establecimiento" }), est,
+        el("div", { class: "botones" }, el("button", { class: "principal", type: "submit" }, "Guardar perfil")))),
+    el("div", { class: "caja" },
+      el("h2", { text: "Cambiar PIN", style: "margin-top:0" }),
+      el("form", { onsubmit: async (ev) => {
+        ev.preventDefault();
+        if (!/^[0-9]{4}$/.test(pin1.value)) { aviso("El PIN debe tener 4 cifras", true); return; }
+        if (pin1.value !== pin2.value) { aviso("Los dos PIN no coinciden", true); return; }
+        try { await rpc("cambiar_pin", { p_pin: pin1.value }); pin1.value = pin2.value = ""; aviso("PIN cambiado"); } catch (e) { fallo(e); }
+      } },
+        pin1, el("div", { style: "height:8px" }), pin2,
+        el("div", { class: "botones" }, el("button", { type: "submit" }, "Cambiar PIN")))));
+}
+
+// ----- Administración de usuarios -----
+async function vistaUsuarios() {
+  app.replaceChildren(el("p", { class: "cargando", text: "Cargando usuarios…" }));
+  let usuarios;
+  try { usuarios = await rpc("usuarios_admin"); } catch (e) { fallo(e); return; }
+  if (rutaActual !== "#/usuarios") return;
+  const filas = usuarios.map((u) => el("div", { class: "tarjeta", style: "align-items:center" },
+    el("div", { class: "cuerpo" },
+      el("h3", {}, u.nombre, u.es_admin ? el("span", { class: "etiqueta publicada", text: "Admin" }) : null,
+        u.pin_pendiente ? el("span", { class: "etiqueta borrador", text: "PIN pendiente de elegir" }) : null,
+        u.bloqueado ? el("span", { class: "etiqueta cambio", text: "Bloqueado 5 min por intentos fallidos" }) : null),
+      el("div", { class: "meta", text: `${u.puesto} · ${u.establecimiento} · desde ${fecha(u.creado_en)}` })),
+    el("button", { onclick: async () => {
+      if (!confirm(`¿Restablecer el PIN de ${u.nombre}? La próxima vez que entre, el PIN que escriba será el nuevo. Díselo para que entre cuanto antes.`)) return;
+      try { await rpc("restablecer_pin", { p_usuario_id: u.id }); aviso("PIN restablecido"); vistaUsuarios(); } catch (e) { fallo(e); }
+    } }, "Restablecer PIN")));
+  app.replaceChildren(
+    el("h1", { text: "Usuarios" }),
+    el("p", { class: "meta", text: "Si alguien olvida su PIN, restablécelo aquí y avísale para que entre: el PIN que escriba al entrar pasará a ser el suyo." }),
+    ...filas);
 }
 
 // ===== Enrutado =====
@@ -344,8 +427,8 @@ async function enrutar() {
   if (rutaActual && rutaActual.startsWith("#/editor") && h !== rutaActual) editor = null;
   rutaActual = h;
   pintarCabecera();
-  if (!sesion) return vistaEntrar();
-  if (!perfil) return vistaPerfil();
+  if (!perfil) return vistaEntrar();
+  if (h === "#/usuarios" && perfil.es_admin) return vistaUsuarios();
   window.scrollTo(0, 0);
   if (h === "#/perfil") return vistaPerfil();
   if (h === "#/mis") return vistaMis();
@@ -357,14 +440,14 @@ window.addEventListener("hashchange", enrutar);
 window.addEventListener("beforeunload", (ev) => { if (editorSucio) { ev.preventDefault(); ev.returnValue = ""; } });
 
 // ===== Datos =====
-const CAMPOS = "id,titulo,explicacion,basada_en,publicada,publicada_en,editada_en,creada_en,actualizada_en,usuario_id,autor:perfiles!propuestas_usuario_id_fkey(nombre,puesto,establecimiento)";
+const CAMPOS = "id,titulo,explicacion,basada_en,publicada,publicada_en,editada_en,creada_en,actualizada_en,usuario_id";
 
 async function cargarVotosYPerfiles() {
   const [votos, perfiles] = await Promise.all([
-    sb.from("votos").select("propuesta_id,usuario_id,creado_en").then(ok),
-    sb.from("perfiles").select("id,nombre,puesto,establecimiento").then(ok),
+    leer("votos?select=propuesta_id,usuario_id,creado_en"),
+    leer("usuarios?select=id,nombre,puesto,establecimiento"),
   ]);
-  return { votos, perfiles: Object.fromEntries(perfiles.map((p) => [p.id, p])) };
+  return { votos, usuarios: Object.fromEntries(perfiles.map((p) => [p.id, p])) };
 }
 
 function puedeModificar(p) { return perfil && (p.usuario_id === perfil.id || perfil.es_admin); }
@@ -373,7 +456,7 @@ function puedeModificar(p) { return perfil && (p.usuario_id === perfil.id || per
 function botonVoto(p, ctx, alCambiar) {
   const lista = ctx.votos.filter((v) => v.propuesta_id === p.id);
   const mio = lista.find((v) => v.usuario_id === perfil.id);
-  const nombres = lista.map((v) => (ctx.perfiles[v.usuario_id] || {}).nombre || "?");
+  const nombres = lista.map((v) => (ctx.usuarios[v.usuario_id] || {}).nombre || "?");
   const b = el("button", {
     class: "voto" + (mio ? " votado" : ""),
     title: lista.length ? "Votos de: " + nombres.join(", ") : "Nadie ha votado todavía",
@@ -382,13 +465,11 @@ function botonVoto(p, ctx, alCambiar) {
   b.addEventListener("click", async () => {
     b.disabled = true;
     try {
-      if (mio) ok(await sb.from("votos").delete().eq("propuesta_id", p.id).eq("usuario_id", perfil.id));
-      else ok(await sb.from("votos").insert({ propuesta_id: p.id }));
+      await rpc(mio ? "quitar_voto" : "votar", { p_id: p.id });
       aviso(mio ? "Voto retirado" : "¡Voto registrado!");
       alCambiar();
     } catch (e) {
-      if (e.code === "23505") { aviso("Ya habías votado esta propuesta"); alCambiar(); }
-      else { fallo(e); b.disabled = false; }
+      fallo(e); b.disabled = false;
     }
   });
   return b;
@@ -415,7 +496,7 @@ async function vistaLista() {
   let propuestas, ctx;
   try {
     [propuestas, ctx] = await Promise.all([
-      sb.from("propuestas").select(CAMPOS).eq("publicada", true).order("publicada_en", { ascending: false }).then(ok),
+      leer("propuestas?select=" + CAMPOS + "&publicada=eq.true&order=publicada_en.desc"),
       cargarVotosYPerfiles(),
     ]);
   } catch (e) { fallo(e); app.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las propuestas. Recarga la página en un momento." })); return; }
@@ -438,7 +519,7 @@ async function vistaLista() {
       botonVoto(p, ctx, vistaLista),
       el("div", { class: "cuerpo" },
         el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), etiquetas(p, ctx)),
-        el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p) }), " · " + fecha(p.publicada_en),
+        el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p, ctx) }), " · " + fecha(p.publicada_en),
           base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
         p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
         el("div", { class: "barra", style: "margin-bottom:0" }, el("a", { class: "boton", href: "#/p/" + p.id }, "Ver carpetas"))));
@@ -455,15 +536,15 @@ async function vistaLista() {
 
 // ===== Acciones sobre una propuesta =====
 async function publicar(p, alTerminar) {
-  try { ok(await sb.from("propuestas").update({ publicada: true }).eq("id", p.id)); aviso("¡Propuesta publicada!"); alTerminar(); } catch (e) { fallo(e); }
+  try { await rpc("publicar", { p_id: p.id }); aviso("¡Propuesta publicada!"); alTerminar(); } catch (e) { fallo(e); }
 }
 async function despublicar(p, alTerminar) {
   if (!confirm(`¿Despublicar «${p.titulo}»? Dejará de verse en la lista y volverá a tus borradores. Sus votos se conservan.`)) return;
-  try { ok(await sb.from("propuestas").update({ publicada: false }).eq("id", p.id)); aviso("Propuesta despublicada"); alTerminar(); } catch (e) { fallo(e); }
+  try { await rpc("despublicar", { p_id: p.id }); aviso("Propuesta despublicada"); alTerminar(); } catch (e) { fallo(e); }
 }
 async function eliminar(p, alTerminar) {
   if (!confirm(`¿Eliminar «${p.titulo}» para siempre? Se perderán también sus votos. No se puede deshacer.`)) return;
-  try { ok(await sb.from("propuestas").delete().eq("id", p.id)); aviso("Propuesta eliminada"); alTerminar(); } catch (e) { fallo(e); }
+  try { await rpc("eliminar_propuesta", { p_id: p.id }); aviso("Propuesta eliminada"); alTerminar(); } catch (e) { fallo(e); }
 }
 
 function botonesGestion(p, alCambiar, alEliminar) {
@@ -482,7 +563,7 @@ async function vistaMis() {
   let propuestas, ctx;
   try {
     [propuestas, ctx] = await Promise.all([
-      sb.from("propuestas").select(CAMPOS).eq("usuario_id", perfil.id).order("actualizada_en", { ascending: false }).then(ok),
+      rpc("mis_propuestas"),
       cargarVotosYPerfiles(),
     ]);
   } catch (e) { fallo(e); return; }
@@ -539,10 +620,10 @@ async function vistaPropuesta(id) {
   let p, ctx, base = null;
   try {
     [p, ctx] = await Promise.all([
-      sb.from("propuestas").select(CAMPOS + ",estructura").eq("id", id).maybeSingle().then(ok),
+      rpc("obtener_propuesta", { p_id: id }).then((r) => r[0] || null),
       cargarVotosYPerfiles(),
     ]);
-    if (p && p.basada_en) base = await sb.from("propuestas").select("id,titulo").eq("id", p.basada_en).maybeSingle().then(ok);
+    if (p && p.basada_en) base = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0] || null;
   } catch (e) { fallo(e); return; }
   if (rutaActual !== ruta) return;
   if (!p) { app.replaceChildren(el("p", { class: "vacio" }, "Esta propuesta no existe o ya no está publicada. ", el("a", { href: "#/", text: "Volver a la lista" }))); return; }
@@ -559,7 +640,7 @@ async function vistaPropuesta(id) {
       botonVoto(p, ctx, () => vistaPropuesta(id)),
       el("div", { class: "cuerpo" },
         el("h1", {}, p.titulo, etiquetas(p, ctx)),
-        el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p) }),
+        el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p, ctx) }),
           p.publicada_en ? " · publicada " + fecha(p.publicada_en) : "",
           " · " + contarCarpetas(arbol) + " carpetas",
           base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
@@ -650,10 +731,10 @@ async function vistaEditor(id) {
     } else if (idReal) {
       app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
       try {
-        const p = await sb.from("propuestas").select(CAMPOS + ",estructura").eq("id", idReal).maybeSingle().then(ok);
+        const p = (await rpc("obtener_propuesta", { p_id: idReal }))[0];
         if (!p || !puedeModificar(p)) { app.replaceChildren(el("p", { class: "vacio", text: "No puedes editar esta propuesta." })); return; }
         let basadaTitulo = null;
-        if (p.basada_en) { const b = await sb.from("propuestas").select("titulo").eq("id", p.basada_en).maybeSingle().then(ok); basadaTitulo = b && b.titulo; }
+        if (p.basada_en) { const b = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0]; basadaTitulo = b && b.titulo; }
         editor = { id: p.id, titulo: p.titulo, explicacion: p.explicacion, arbol: normalizar(p.estructura), basada_en: p.basada_en, basada_titulo: basadaTitulo, publicada: p.publicada };
         editorSucio = false;
       } catch (e) { fallo(e); return; }
@@ -798,9 +879,8 @@ async function vistaEditor(id) {
     const datos = { titulo, explicacion: editor.explicacion.trim(), estructura: arbol };
     try {
       let id = editor.id;
-      if (id) ok(await sb.from("propuestas").update(datos).eq("id", id));
-      else id = ok(await sb.from("propuestas").insert({ ...datos, basada_en: editor.basada_en }).select("id").single()).id;
-      if (publicarTambien) ok(await sb.from("propuestas").update({ publicada: true }).eq("id", id));
+      id = await rpc("guardar_propuesta", { p_id: id, p_titulo: datos.titulo, p_explicacion: datos.explicacion, p_estructura: datos.estructura, p_basada_en: editor.basada_en });
+      if (publicarTambien) await rpc("publicar", { p_id: id });
       const msg = publicarTambien ? "¡Propuesta publicada!" : editor.publicada ? "Cambios guardados" : "Borrador guardado";
       editorSucio = false;
       localStorage.removeItem("dc_editor");
@@ -857,25 +937,10 @@ $("#btnCancelarDesc").addEventListener("click", () => $("#dlgDesc").close());
 
 // ===== Arranque =====
 async function arrancar() {
-  const { data } = await sb.auth.getSession();
-  sesion = data.session;
-  // Tras entrar con el enlace del correo, limpiamos la dirección
-  if (/access_token|error_description/.test(location.hash)) {
-    const err = new URLSearchParams(location.hash.slice(1)).get("error_description");
-    if (err) aviso("El enlace no es válido o ha caducado. Pide uno nuevo.", true);
-    history.replaceState(null, "", location.pathname + "#/");
+  if (token) {
+    try { perfil = await rpc("yo"); } catch (e) { cerrarSesionLocal(); }
   }
-  try { await cargarPerfil(); } catch (e) { fallo(e); }
   enrutar();
-
-  sb.auth.onAuthStateChange(async (evento, s) => {
-    const antes = sesion && sesion.user.id;
-    sesion = s;
-    if (evento === "SIGNED_OUT") { perfil = null; editor = null; editorSucio = false; localStorage.removeItem("dc_editor"); location.hash = "#/"; enrutar(); return; }
-    if (evento === "SIGNED_IN" && (s && s.user.id) !== antes) {
-      setTimeout(async () => { try { await cargarPerfil(); } catch (e) { fallo(e); } enrutar(); }, 0);
-    }
-  });
 }
 arrancar();
 </script>
