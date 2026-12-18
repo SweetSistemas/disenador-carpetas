@@ -243,6 +243,7 @@ let perfil = null;   // usuario que ha entrado: { id, nombre, puesto, establecim
 function guardarSesion(r) {
   token = r.token; perfil = r.usuario;
   localStorage.setItem("dc_token", token);
+  localStorage.setItem("dc_ultimo_usuario", perfil.id);
 }
 function cerrarSesionLocal() {
   token = null; perfil = null; editor = null; editorSucio = false;
@@ -262,10 +263,11 @@ function pintarCabecera() {
   menu.textContent = ""; u.textContent = "";
   if (!perfil) return;
   const h = location.hash || "#/";
-  menu.append(
+  menu.append(...[
     el("a", { href: "#/", class: h === "#/" ? "activo" : null }, "Propuestas"),
     el("a", { href: "#/mis", class: h === "#/mis" ? "activo" : null }, "Mis propuestas"),
-    perfil.es_admin ? el("a", { href: "#/usuarios", class: h === "#/usuarios" ? "activo" : null }, "Usuarios") : null);
+    el("a", { href: "#/perfil", class: h === "#/perfil" ? "activo" : null }, "Mi perfil"),
+    perfil.es_admin ? el("a", { href: "#/usuarios", class: h === "#/usuarios" ? "activo" : null }, "Usuarios") : null].filter(Boolean));
   u.append(
     el("a", { href: "#/perfil", title: "Mi perfil y PIN", style: "color:inherit" }, el("strong", { text: perfil.nombre }), perfil.es_admin ? " (admin)" : ""),
     " · ",
@@ -397,16 +399,47 @@ async function vistaUsuarios() {
   let usuarios;
   try { usuarios = await rpc("usuarios_admin"); } catch (e) { fallo(e); return; }
   if (rutaActual !== "#/usuarios") return;
-  const filas = usuarios.map((u) => el("div", { class: "tarjeta", style: "align-items:center" },
-    el("div", { class: "cuerpo" },
-      el("h3", {}, u.nombre, u.es_admin ? el("span", { class: "etiqueta publicada", text: "Admin" }) : null,
-        u.pin_pendiente ? el("span", { class: "etiqueta borrador", text: "PIN pendiente de elegir" }) : null,
-        u.bloqueado ? el("span", { class: "etiqueta cambio", text: "Bloqueado 5 min por intentos fallidos" }) : null),
-      el("div", { class: "meta", text: `${u.puesto} · ${u.establecimiento} · desde ${fecha(u.creado_en)}` })),
-    el("button", { onclick: async () => {
-      if (!confirm(`¿Restablecer el PIN de ${u.nombre}? La próxima vez que entre, el PIN que escriba será el nuevo. Díselo para que entre cuanto antes.`)) return;
-      try { await rpc("restablecer_pin", { p_usuario_id: u.id }); aviso("PIN restablecido"); vistaUsuarios(); } catch (e) { fallo(e); }
-    } }, "Restablecer PIN")));
+  const editando = new Set();
+  const tarjeta = (u) => {
+    const t = el("div", { class: "tarjeta", style: "align-items:center" });
+    if (editando.has(u.id)) {
+      const nombre = el("input", { type: "text", maxlength: "60", required: true, value: u.nombre });
+      const puesto = el("input", { type: "text", maxlength: "60", required: true, value: u.puesto });
+      const est = selectEstablecimiento(u.establecimiento);
+      t.append(el("form", { class: "cuerpo campos", style: "margin:0;border:none;padding:0", onsubmit: async (ev) => {
+        ev.preventDefault();
+        try {
+          await rpc("admin_editar_usuario", { p_usuario_id: u.id, p_nombre: nombre.value, p_puesto: puesto.value, p_establecimiento: est.value });
+          if (u.id === perfil.id) perfil = await rpc("yo");
+          aviso("Usuario guardado"); vistaUsuarios();
+        } catch (e) { fallo(e); }
+      } },
+        el("label", { text: "Nombre" }), nombre, el("label", { text: "Puesto" }), puesto, el("label", { text: "Establecimiento" }), est,
+        el("div", { class: "barra", style: "margin-bottom:0" },
+          el("button", { type: "button", onclick: () => { editando.delete(u.id); t.replaceWith(tarjeta(u)); } }, "Cancelar"),
+          el("button", { class: "principal", type: "submit" }, "Guardar"))));
+      return t;
+    }
+    t.append(
+      el("div", { class: "cuerpo" },
+        el("h3", {}, u.nombre, u.es_admin ? el("span", { class: "etiqueta publicada", text: "Admin" }) : null,
+          u.pin_pendiente ? el("span", { class: "etiqueta borrador", text: "PIN pendiente de elegir" }) : null,
+          u.bloqueado ? el("span", { class: "etiqueta cambio", text: "Bloqueado 5 min por intentos fallidos" }) : null),
+        el("div", { class: "meta", text: `${u.puesto} · ${u.establecimiento} · ${u.propuestas} propuesta${u.propuestas == 1 ? "" : "s"} · desde ${fecha(u.creado_en)}` })),
+      el("div", { class: "barra", style: "margin:0" },
+        el("button", { onclick: () => { editando.add(u.id); t.replaceWith(tarjeta(u)); } }, "Editar"),
+        el("button", { onclick: async () => {
+          if (!confirm(`¿Restablecer el PIN de ${u.nombre}? La próxima vez que entre, el PIN que escriba será el nuevo. Díselo para que entre cuanto antes.`)) return;
+          try { await rpc("restablecer_pin", { p_usuario_id: u.id }); aviso("PIN restablecido"); vistaUsuarios(); } catch (e) { fallo(e); }
+        } }, "Restablecer PIN"),
+        u.id === perfil.id ? null : el("button", { class: "peligro", onclick: async () => {
+          const extra = u.propuestas > 0 ? ` También se eliminarán sus ${u.propuestas} propuesta(s), publicadas y borradores, con sus votos.` : "";
+          if (!confirm(`¿Eliminar el usuario ${u.nombre}?${extra} No se puede deshacer.`)) return;
+          try { await rpc("admin_eliminar_usuario", { p_usuario_id: u.id }); aviso("Usuario eliminado"); vistaUsuarios(); } catch (e) { fallo(e); }
+        } }, "Eliminar")));
+    return t;
+  };
+  const filas = usuarios.map(tarjeta);
   app.replaceChildren(
     el("h1", { text: "Usuarios" }),
     el("p", { class: "meta", text: "Si alguien olvida su PIN, restablécelo aquí y avísale para que entre: el PIN que escriba al entrar pasará a ser el suyo." }),
