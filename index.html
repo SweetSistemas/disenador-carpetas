@@ -176,6 +176,11 @@
   .fila .nivel.crece { animation: subeNivel 1.2s ease-out; }
   @keyframes subeNivel { 0% { transform: scale(.6); background: var(--acento); color: #fff; } 30% { transform: scale(1.25); background: var(--acento); color: #fff; } }
   .previa h2 { margin-top: 20px; }
+  /* Editor: árbol a la izquierda y mundo a la derecha */
+  .zona-edicion.doble { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+  .zona-edicion.doble .previa { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; }
+  .zona-edicion.doble .previa h2 { margin-top: 0; }
+  @media (max-width: 1000px) { .zona-edicion.doble { grid-template-columns: 1fr; } .zona-edicion.doble .previa { position: static; max-height: none; } }
   .opciones { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
   .opciones button { justify-content: flex-start; text-align: left; flex-direction: column; align-items: flex-start; gap: 0; }
   .opciones button small { color: var(--suave); font-size: 12px; }
@@ -309,7 +314,7 @@
   .t-cajon.abre .hoja:first-of-type { transform: translateY(110%) scale(1.1); }
   @media (prefers-reduced-motion: reduce) { .transicion, .transicion .hoja { transition-duration: .01s !important; } }
   /* Vida: personas, coches, luces */
-  .vida { position: absolute; z-index: 2; pointer-events: none; font-size: 26px; line-height: 1; }
+  .vida { position: absolute; z-index: 0; pointer-events: none; font-size: 26px; line-height: 1; }
   .peaton { bottom: 40px; animation: caminar 26s linear infinite; }
   .peaton.al-reves { animation-name: caminarVuelta; animation-duration: 34s; }
   .peaton.al-reves > span { display: inline-block; transform: scaleX(-1); }
@@ -1678,8 +1683,11 @@ async function vistaEditor(id) {
   const momentosNuevo = new Map();
   const estadoPrevia = { visto: true };
   const previa = el("div", { class: "previa" });
+  const panelArbol = el("div", { class: "columna-arbol" });
+  const zonaEdicion = el("div", { class: "zona-edicion" }, panelArbol, previa);
 
   const panel = el("div", { class: "panel" });
+  panelArbol.append(panel);
   const contador = el("span", { class: "meta" });
 
   function nuevaCarpeta(lista, padreId) {
@@ -1879,6 +1887,7 @@ async function vistaEditor(id) {
     const recorrer = (l, tope) => l.forEach((c) => { const n = Math.max(0, Math.min(nivelDe(c), tope)); const a = nivelesPrevios.get(c.id); if (a !== undefined && n > a) momentosCrece.set(c.id, ahora); nivelesPrevios.set(c.id, n); recorrer(c.hijos, n - 1); });
     recorrer(arbol, 5);
     crecidos = new Set([...momentosCrece].filter(([, t]) => ahora - t < 1500).map(([id]) => id));
+    zonaEdicion.classList.toggle("doble", localStorage.getItem("dc_previa") === "1");
     if (localStorage.getItem("dc_previa") === "1") {
       const recientes = new Set([...momentosNuevo].filter(([, t]) => ahora - t < 1500).map(([id]) => id));
       previa.replaceChildren(el("h2", { text: "🌍 Vista previa del mundo" }),
@@ -1951,8 +1960,7 @@ async function vistaEditor(id) {
           ? el("button", { class: "principal", onclick: () => guardar(false) }, "Guardar cambios")
           : [el("button", { onclick: () => guardar(false) }, "Guardar borrador"), " ",
              el("button", { class: "principal", onclick: () => guardar(true) }, "Guardar y publicar")])),
-    panel,
-    previa,
+    zonaEdicion,
     el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar. ⧉ duplica una carpeta con todo su contenido y ▦ abre las plantillas." }));
 }
 
