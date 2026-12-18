@@ -366,8 +366,10 @@
   .obj .posit { position: absolute; top: 4px; left: -16px; z-index: 4; width: 30px; height: 30px; padding: 0; justify-content: center; font-size: 15px; border: none; border-radius: 2px;
     background: #ffe873; box-shadow: 1px 2px 4px rgba(0,0,0,.25); transform: rotate(-8deg); }
   .obj .posit:hover { transform: rotate(0) scale(1.15); }
-  .obj .bocadillo { position: absolute; top: -18px; right: -22px; z-index: 4; padding: 2px 9px; font-size: 12px; font-weight: 700; border-radius: 12px 12px 12px 2px;
+  .obj .bocadillo { position: absolute; top: -18px; right: -30px; z-index: 4; transition: opacity .15s; padding: 2px 9px; font-size: 12px; font-weight: 700; border-radius: 12px 12px 12px 2px;
     background: #fff; color: #2b4f86; border: 2px solid #7fa0d6; box-shadow: 0 2px 5px rgba(0,0,0,.2); animation: flotar 2.4s ease-in-out infinite alternate; }
+  .obj:has(> .herramientas):hover > .bocadillo, .obj:has(> .herramientas):focus-within > .bocadillo { opacity: 0; pointer-events: none; }
+  .obj .bocadillo:hover { animation-play-state: paused; background: #eef3fb; }
   .obj .bocadillo.resuelto { border-color: #c9c9c4; color: var(--suave); animation: none; }
   @keyframes flotar { from { transform: translateY(0); } to { transform: translateY(-4px); } }
   .com-dentro { flex: none; font-size: 11px; color: #2b4f86; background: rgba(238,243,251,.92); border-radius: 99px; padding: 0 7px; }
@@ -1166,7 +1168,7 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
           await rpc("comentar", { p_propuesta_id: p.id, p_carpeta_id: carpeta ? carpeta.id : null, p_padre_id: h.id, p_texto: t }); respondiendo = null; await recargar(); },
           () => { respondiendo = null; pintar(); }, "Responder")) : null)))
         : el("p", { class: "meta", text: p.id ? "Todavía no hay comentarios." : "Guarda la propuesta para poder recibir comentarios." }),
-      puedeComentar ? el("div", { class: "nuevo-comentario" }, caja(carpeta ? `Comenta algo sobre «${carpeta.nombre}»…` : "Comenta algo sobre la propuesta en general…", "",
+      puedeComentar ? el("div", { class: "nuevo-comentario" }, grupo.hilos.length ? el("h3", { text: "✍️ Escribe otro comentario" }) : null, caja(carpeta ? `Comenta algo sobre «${carpeta.nombre}»…` : "Comenta algo sobre la propuesta en general…", "",
         async (t) => { await rpc("comentar", { p_propuesta_id: p.id, p_carpeta_id: carpeta ? carpeta.id : null, p_padre_id: null, p_texto: t }); await recargar(); aviso("Comentario enviado"); }))
         : p.id && !p.publicada ? el("p", { class: "meta", text: "Se podrá comentar cuando la propuesta esté publicada." }) : null);
   }
@@ -1342,6 +1344,7 @@ function objeto(c, opts) {
       herr("＋", `Crear una carpeta dentro de «${c.nombre}»`, () => E.crear(c), "mas-obj"),
       herr("✎", "Renombrar", () => E.renombrar(c)),
       herr("📝", c.descripcion ? "Editar la nota" : "Añadir una nota", () => E.nota(c)),
+      opts.alAbrirCarpeta ? herr("💬", "Comentarios", () => opts.alAbrirCarpeta(c)) : null,
       herr(vertical ? "▲" : "◀", vertical ? "Subir (antes en el árbol)" : "Mover antes (a la izquierda)", () => E.mover(c, -1)),
       herr(vertical ? "▼" : "▶", vertical ? "Bajar (después en el árbol)" : "Mover después (a la derecha)", () => E.mover(c, 1)),
       herr("⤴", "Sacar un nivel (al sitio de fuera)", () => E.sacar(c)),
@@ -2088,6 +2091,7 @@ async function vistaEditor(id) {
       accion("▦", "Plantillas", () => menuPlantillas(c)),
       accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
       accion("📝", "Nota del autor", () => editarDescripcion(c, cambio)),
+      accion("💬", "Comentarios", () => optsComentarios.alAbrirCarpeta(c)),
       accion("↑", "Subir", () => ops.subir(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
       accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
       accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
@@ -2156,7 +2160,7 @@ async function vistaEditor(id) {
     if (localStorage.getItem("dc_previa") === "1") {
       const recientes = new Set([...momentosNuevo].filter(([, t]) => ahora - t < 1500).map(([id]) => id));
       previa.replaceChildren(el("h2", { text: "🌍 Vista previa del mundo" }),
-        el("p", { class: "meta", text: "Pasa el ratón por un objeto para crear dentro (＋), renombrar (✎), poner una nota (📝), moverlo (◀ ▶ ⤴) o eliminarlo (🗑). Arrástralo sobre otro para meterlo dentro, o sobre las migas para llevarlo a ese sitio." }),
+        el("p", { class: "meta", text: "Pasa el ratón por un objeto para crear dentro (＋), renombrar (✎), poner una nota (📝), ver o escribir comentarios (💬), moverlo (◀ ▶ ⤴) o eliminarlo (🗑). Arrástralo sobre otro para meterlo dentro, o sobre las migas para llevarlo a ese sitio." }),
         vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, editar: editarMundo, ...optsComentarios }));
     } else previa.replaceChildren();
     contador.textContent = contarCarpetas(arbol) + " carpetas";
