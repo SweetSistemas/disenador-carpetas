@@ -24,6 +24,7 @@
   }
   header {
     background: var(--papel); border-bottom: 1px solid var(--borde);
+    border-image: linear-gradient(90deg, #2f6f62, #3b6fb6, #b5651d, #8e44ad, #c0392b) 1; border-width: 0 0 3px;
     padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
   }
   header .marca { font-weight: 700; font-size: 18px; color: var(--tinta); text-decoration: none; }
@@ -72,16 +73,61 @@
   .panel { background: var(--papel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 8px; }
 
   /* Árbol */
-  ul.arbol { list-style: none; margin: 0; padding: 0 0 0 22px; }
-  .panel > ul.arbol { padding-left: 0; }
+  ul.arbol { list-style: none; margin: 0; padding: 0; }
+  .panel > ul.arbol > li { --tono: #2f6f62; }
+  ul.arbol ul.arbol { margin-left: 19px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--tono) 22%, transparent); }
   .fila {
     display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px;
     border: 2px solid transparent; min-height: 34px;
   }
-  .fila:hover { background: #f3f1ed; }
+  .fila { transition: background .15s; }
+  .fila:hover { background: color-mix(in srgb, var(--tono, #2f6f62) 8%, white); }
   .fila .caret { width: 20px; height: 20px; border: none; background: none; padding: 0; justify-content: center; color: var(--suave); font-size: 11px; flex: none; }
   .fila .caret.oculto { visibility: hidden; }
-  .fila .icono { flex: none; }
+  .fila .icono { flex: none; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    background: color-mix(in srgb, var(--tono, #2f6f62) 14%, white); font-size: 15px; transition: transform .15s; }
+  .fila:hover .icono { transform: scale(1.1) rotate(-4deg); }
+  .panel > ul.arbol > li > .fila .nombre { font-weight: 700; color: color-mix(in srgb, var(--tono) 75%, black); }
+  .fila.nueva { animation: aparecer .4s cubic-bezier(.2,.9,.3,1.3); }
+  .fila.destello { animation: destello 1.1s ease-out; }
+  .fila.saliendo { animation: desaparecer .22s ease-in forwards; pointer-events: none; }
+  @keyframes aparecer { from { opacity: 0; transform: translateX(-12px) scale(.96); } }
+  @keyframes destello { 0% { background: color-mix(in srgb, var(--tono, #2f6f62) 35%, white); } 100% { background: transparent; } }
+  @keyframes desaparecer { to { opacity: 0; transform: translateX(24px); } }
+  .fila.drop-dentro { animation: latido .8s ease-in-out infinite; }
+  @keyframes latido { 50% { background: color-mix(in srgb, var(--acento) 22%, white); } }
+  /* Reacciones por carpeta */
+  .reacciones { display: inline-flex; gap: 4px; margin-left: auto; flex: none; }
+  .reac { padding: 1px 7px; font-size: 12px; border-radius: 99px; gap: 3px; background: #f4f3f0; border-color: transparent; transition: transform .12s, opacity .15s; }
+  .reac:not(.con) { opacity: 0; }
+  .fila:hover .reac, .fila:focus-within .reac { opacity: 1; }
+  @media (hover: none) { .reac { opacity: 1 !important; } }
+  .reac:hover { transform: scale(1.12); }
+  .reac.mia { background: var(--acento-claro); border-color: var(--acento); color: var(--acento); font-weight: 700; }
+  .reac.pop { animation: pop .35s ease-out; }
+  @keyframes pop { 40% { transform: scale(1.4); } }
+  /* Comparación */
+  .comparar { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .comparar { grid-template-columns: 1fr; } }
+  .comparar h2 { margin: 0 0 6px; font-size: 16px; }
+  .fila.solo-a { background: #fff0dc; box-shadow: inset 4px 0 #e67e22; }
+  .fila.solo-b { background: #e6effb; box-shadow: inset 4px 0 #3b6fb6; }
+  .fila.comun { opacity: .75; }
+  .leyenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--suave); margin: 8px 0 14px; }
+  .leyenda span::before { content: ""; display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+  .leyenda .la::before { background: #fff0dc; box-shadow: inset 3px 0 #e67e22; }
+  .leyenda .lb::before { background: #e6effb; box-shadow: inset 3px 0 #3b6fb6; }
+  .leyenda .lc::before { background: #f0efec; }
+  .cifras { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cifra { background: var(--papel); border: 1px solid var(--borde); border-radius: 10px; padding: 8px 14px; }
+  .cifra b { font-size: 20px; display: block; }
+  /* Ranking */
+  .medalla { font-size: 22px; line-height: 1; }
+  .barra-votos { height: 6px; border-radius: 99px; background: #eeece8; margin-top: 10px; overflow: hidden; }
+  .barra-votos i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #2f6f62, #3b9a86); transition: width .6s; }
+  .tarjeta { transition: box-shadow .15s, transform .15s; }
+  .tarjeta:hover { box-shadow: 0 4px 16px rgba(0,0,0,.06); }
+  .tarjeta.podio-1 { border-color: #e2c056; box-shadow: 0 0 0 1px #e2c056 inset; }
   .fila .nombre { font-weight: 500; cursor: text; overflow-wrap: anywhere; }
   .fila .desc { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
   .fila input { padding: 2px 6px; width: auto; min-width: 200px; flex: 1; }
@@ -472,6 +518,7 @@ async function enrutar() {
   if (h === "#/perfil") return vistaPerfil();
   if (h === "#/mis") return vistaMis();
   if (h.startsWith("#/p/")) return vistaPropuesta(decodeURIComponent(h.slice(4)));
+  if (h.startsWith("#/comparar/")) { const [x, y] = h.slice(11).split("/"); return vistaComparar(decodeURIComponent(x), decodeURIComponent(y)); }
   if (h.startsWith("#/editor/")) return vistaEditor(decodeURIComponent(h.slice(9)));
   return vistaLista();
 }
@@ -530,13 +577,14 @@ function etiquetas(p, ctx) {
 // ===== Vista: lista de propuestas publicadas =====
 let orden = localStorage.getItem("dc_orden") || "votos";
 
-async function vistaLista() {
-  app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuestas…" }));
-  let propuestas, ctx;
+async function vistaLista(silencioso) {
+  if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuestas…" }));
+  let propuestas, ctx, reacs;
   try {
-    [propuestas, ctx] = await Promise.all([
+    [propuestas, ctx, reacs] = await Promise.all([
       leer("propuestas?select=" + CAMPOS + "&publicada=eq.true&order=publicada_en.desc"),
       cargarVotosYPerfiles(),
+      leer("reacciones?select=propuesta_id").catch(() => []),
     ]);
   } catch (e) { fallo(e); app.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las propuestas. Recarga la página en un momento." })); return; }
   if (rutaActual !== "#/" && rutaActual !== "") return;
@@ -550,18 +598,25 @@ async function vistaLista() {
     el("option", { value: "votos", text: "Más votadas primero" }),
     el("option", { value: "recientes", text: "Más recientes primero" }));
   selOrden.value = orden;
-  selOrden.addEventListener("change", () => { orden = selOrden.value; localStorage.setItem("dc_orden", orden); vistaLista(); });
+  selOrden.addEventListener("change", () => { orden = selOrden.value; localStorage.setItem("dc_orden", orden); vistaLista(true); });
 
-  const tarjetas = ordenadas.map((p) => {
+  const maxVotos = Math.max(1, ...propuestas.map((p) => cuenta(p.id)));
+  const MEDALLAS = ["🥇", "🥈", "🥉"];
+  const tarjetas = ordenadas.map((p, i) => {
     const base = p.basada_en && porId[p.basada_en];
-    return el("div", { class: "tarjeta" },
-      botonVoto(p, ctx, vistaLista),
+    const votos = cuenta(p.id);
+    const nReac = reacs.filter((r) => r.propuesta_id === p.id).length;
+    const medalla = orden === "votos" && votos > 0 && i < 3 ? MEDALLAS[i] : null;
+    return el("div", { class: "tarjeta" + (medalla && i === 0 ? " podio-1" : "") },
+      botonVoto(p, ctx, () => vistaLista(true)),
       el("div", { class: "cuerpo" },
-        el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), etiquetas(p, ctx)),
+        el("h3", {}, medalla ? el("span", { class: "medalla", title: "Puesto " + (i + 1), text: medalla + " " }) : null, el("a", { href: "#/p/" + p.id, text: p.titulo }), etiquetas(p, ctx)),
         el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p, ctx) }), " · " + fecha(p.publicada_en),
           base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
         p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
-        el("div", { class: "barra", style: "margin-bottom:0" }, el("a", { class: "boton", href: "#/p/" + p.id }, "Ver carpetas"))));
+        orden === "votos" ? el("div", { class: "barra-votos", title: `${votos} voto${votos === 1 ? "" : "s"}` }, el("i", { style: `width:${Math.round((votos / maxVotos) * 100)}%` })) : null,
+        el("div", { class: "barra", style: "margin-bottom:0" }, el("a", { class: "boton", href: "#/p/" + p.id }, "Ver carpetas"),
+          nReac ? el("span", { class: "meta", text: `💬 ${nReac} reacción${nReac === 1 ? "" : "es"} en sus carpetas` }) : null)));
   });
 
   app.replaceChildren(
@@ -597,8 +652,8 @@ function botonesGestion(p, alCambiar, alEliminar) {
 }
 
 // ===== Vista: mis propuestas =====
-async function vistaMis() {
-  app.replaceChildren(el("p", { class: "cargando", text: "Cargando tus propuestas…" }));
+async function vistaMis(silencioso) {
+  if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando tus propuestas…" }));
   let propuestas, ctx;
   try {
     [propuestas, ctx] = await Promise.all([
@@ -609,7 +664,7 @@ async function vistaMis() {
   if (rutaActual !== "#/mis") return;
 
   const filas = propuestas.map((p) => el("div", { class: "tarjeta" },
-    botonVoto(p, ctx, vistaMis),
+    botonVoto(p, ctx, () => vistaMis(true)),
     el("div", { class: "cuerpo" },
       el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? el("span", { class: "etiqueta publicada", text: "Publicada" }) : null, etiquetas(p, ctx)),
       el("div", { class: "meta", text: "Última modificación: " + fecha(p.actualizada_en) + (p.publicada_en ? " · publicada por primera vez: " + fecha(p.publicada_en) : "") }),
@@ -623,24 +678,83 @@ async function vistaMis() {
     ...(filas.length ? filas : [el("p", { class: "vacio", text: "Aún no tienes propuestas. Crea una desde cero o a partir de una publicada." })]));
 }
 
+// ===== Apariencia del árbol: colores por rama e iconos según el nombre =====
+const TONOS = ["#2f6f62", "#3b6fb6", "#b5651d", "#8e44ad", "#c0392b", "#1f8a9e", "#7a8b2c", "#b03a78"];
+const tonoRaiz = (i) => TONOS[i % TONOS.length];
+const ICONOS = [
+  [/factur/, "🧾"], [/contrat/, "📝"], [/albaran/, "📦"], [/presupuest|oferta/, "💰"], [/nomina|salari/, "💶"],
+  [/contab|finanz|banco|impuest|fiscal|tesorer/, "📊"], [/seguridad|prevencion|riesgo|salud laboral|epi\b/, "⛑️"],
+  [/personal|rrhh|recursos humanos|emplead|trabajador|seleccion/, "👥"], [/mantenim|averi|obra|reparac|instalacion/, "🔧"],
+  [/sistema|informat|\bit\b|software|hardware|\bred(es)?\b|ordenador|licencias? de software/, "💻"], [/incendi|extint/, "🧯"],
+  [/proveedor|compra/, "🚚"], [/cliente|huesped|reserva|booking/, "🛎️"], [/recepcion/, "🛎️"], [/calidad|auditor|certific|iso\b/, "✅"],
+  [/marketing|publicidad|redes sociales|comunicacion|prensa/, "📣"], [/foto|imagen|video|logo/, "🖼️"],
+  [/legal|juridic|licencia|seguro|permiso|ayuntamiento/, "⚖️"], [/cocina|restaura|\bbar\b|comedor|aliment|menu|desayuno/, "🍽️"],
+  [/limpieza|pisos|lavander|housekeeping|habitaci/, "🧹"], [/direccion|gerencia|junta|consejo/, "🏢"], [/formacion|curso/, "🎓"],
+  [/plantilla|modelo|formulario/, "📋"], [/correo|email|mail/, "✉️"], [/archivo|historic|antiguo/, "🗄️"],
+  [/manual|procedim|protocolo|normativ|politica/, "📘"], [/informe|estadistic|indicador|kpi/, "📈"], [/evento|congreso|reunion|acta/, "📅"],
+  [/hotel|establecimiento|sweet/, "🏨"], [/energia|luz|agua|gas|suministro/, "💡"], [/inventario|almacen|stock/, "🏷️"],
+];
+function iconoCarpeta(nombre, abierta) {
+  const n = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  for (const [re, ico] of ICONOS) if (re.test(n)) return ico;
+  return abierta ? "📂" : "📁";
+}
+
+// Animaciones del editor: carpetas recién creadas y movidas
+const animar = { nuevas: new Set(), destellos: new Set() };
+function limpiarAnimaciones() { setTimeout(() => { animar.nuevas.clear(); animar.destellos.clear(); }, 50); }
+
+// ===== Reacciones por carpeta =====
+const REACCIONES = [
+  { tipo: "bien", emoji: "👍", texto: "Me parece bien" },
+  { tipo: "duda", emoji: "❓", texto: "Tengo dudas" },
+  { tipo: "sobra", emoji: "✂️", texto: "Sobra o la fusionaría" },
+];
+// Agrupa las reacciones: carpeta_id -> { tipo: [usuario_id, ...] }
+function agruparReacciones(lista) {
+  const m = new Map();
+  for (const r of lista) {
+    if (!m.has(r.carpeta_id)) m.set(r.carpeta_id, {});
+    const g = m.get(r.carpeta_id);
+    (g[r.tipo] = g[r.tipo] || []).push(r.usuario_id);
+  }
+  return m;
+}
+function chipsReaccion(c, opts) {
+  const g = opts.reacciones.get(c.id) || {};
+  return el("span", { class: "reacciones" }, REACCIONES.map((r) => {
+    const quienes = g[r.tipo] || [];
+    const mia = perfil && quienes.includes(perfil.id);
+    const nombres = quienes.map((u) => (opts.usuarios[u] || {}).nombre || "?");
+    const b = el("button", {
+      type: "button", class: "reac" + (quienes.length ? " con" : "") + (mia ? " mia" : ""),
+      title: r.texto + (nombres.length ? ": " + nombres.join(", ") : ""),
+      "aria-label": r.texto,
+    }, r.emoji, quienes.length ? String(quienes.length) : "");
+    if (opts.alReaccionar) b.addEventListener("click", (ev) => { ev.stopPropagation(); opts.alReaccionar(c, r.tipo); });
+    else b.disabled = true;
+    return b;
+  }));
+}
+
 // ===== Vista: árbol de solo lectura =====
-function arbolLectura(lista, cerradas) {
+// opts: { repintar, reacciones (Map), usuarios, alReaccionar, marcas (Map id -> clase) }
+function arbolLectura(lista, cerradas, opts = {}, nivel = 0) {
   const ul = el("ul", { class: "arbol" });
-  for (const c of lista) {
+  lista.forEach((c, i) => {
     const tieneHijos = c.hijos.length > 0;
     const abierta = !cerradas.has(c.id);
-    const li = el("li");
-    const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), "aria-label": abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶" });
-    li.append(el("div", { class: "fila" }, caret, el("span", { class: "icono", text: abierta && tieneHijos ? "📂" : "📁" }),
+    const li = el("li", nivel === 0 ? { style: "--tono:" + tonoRaiz(i) } : {});
+    const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), "aria-label": abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶",
+      onclick: () => { if (abierta) cerradas.add(c.id); else cerradas.delete(c.id); opts.repintar ? opts.repintar() : null; } });
+    li.append(el("div", { class: "fila" + (opts.marcas && opts.marcas.get(c.id) ? " " + opts.marcas.get(c.id) : ""), "data-id": c.id },
+      caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }),
       el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
-      c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : null));
-    if (tieneHijos && abierta) li.append(arbolLectura(c.hijos, cerradas));
-    caret.addEventListener("click", () => {
-      if (abierta) cerradas.add(c.id); else cerradas.delete(c.id);
-      li.replaceWith(arbolLectura([c], cerradas).firstChild);
-    });
+      c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }),
+      opts.reacciones ? chipsReaccion(c, opts) : null));
+    if (tieneHijos && abierta) li.append(arbolLectura(c.hijos, cerradas, opts, nivel + 1));
     ul.append(li);
-  }
+  });
   return ul;
 }
 
@@ -653,14 +767,15 @@ function arbolComoTexto(lista, prefijo = "") {
 }
 
 // ===== Vista: una propuesta =====
-async function vistaPropuesta(id) {
+async function vistaPropuesta(id, silencioso) {
   const ruta = rutaActual;
-  app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
-  let p, ctx, base = null;
+  if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
+  let p, ctx, reacs, base = null;
   try {
-    [p, ctx] = await Promise.all([
+    [p, ctx, reacs] = await Promise.all([
       rpc("obtener_propuesta", { p_id: id }).then((r) => r[0] || null),
       cargarVotosYPerfiles(),
+      leer("reacciones?select=carpeta_id,usuario_id,tipo&propuesta_id=eq." + encodeURIComponent(id)),
     ]);
     if (p && p.basada_en) base = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0] || null;
   } catch (e) { fallo(e); return; }
@@ -670,13 +785,36 @@ async function vistaPropuesta(id) {
   const arbol = normalizar(p.estructura);
   const cerradas = new Set();
   const panel = el("div", { class: "panel" });
-  const pintarArbol = () => panel.replaceChildren(arbol.length ? arbolLectura(arbol, cerradas) : el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." }));
+  const resumenReac = el("span", { class: "meta" });
+  const opts = {
+    repintar: () => pintarArbol(),
+    usuarios: ctx.usuarios,
+    reacciones: agruparReacciones(reacs),
+    alReaccionar: p.publicada ? async (c, tipo) => {
+      try {
+        const puesta = await rpc("reaccionar", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_tipo: tipo });
+        if (puesta) reacs.push({ carpeta_id: c.id, usuario_id: perfil.id, tipo });
+        else reacs = reacs.filter((r) => !(r.carpeta_id === c.id && r.usuario_id === perfil.id && r.tipo === tipo));
+        opts.reacciones = agruparReacciones(reacs);
+        pintarArbol();
+        const chip = panel.querySelector(`.fila[data-id="${CSS.escape(c.id)}"] .reac[aria-label="${REACCIONES.find((r) => r.tipo === tipo).texto}"]`);
+        if (chip && puesta) chip.classList.add("pop");
+      } catch (e) { fallo(e); }
+    } : null,
+  };
+  function pintarArbol() {
+    panel.replaceChildren(arbol.length ? arbolLectura(arbol, cerradas, opts) : el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." }));
+    const n = reacs.length;
+    resumenReac.textContent = p.publicada
+      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra."
+      : "";
+  }
   pintarArbol();
 
   app.replaceChildren(
     el("p", {}, el("a", { href: "#/", text: "← Todas las propuestas" })),
     el("div", { class: "tarjeta" },
-      botonVoto(p, ctx, () => vistaPropuesta(id)),
+      botonVoto(p, ctx, () => vistaPropuesta(id, true)),
       el("div", { class: "cuerpo" },
         el("h1", {}, p.titulo, etiquetas(p, ctx)),
         el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p, ctx) }),
@@ -687,13 +825,89 @@ async function vistaPropuesta(id) {
         puedeModificar(p) ? el("div", { class: "barra", style: "margin-bottom:0" }, botonesGestion(p, () => vistaPropuesta(id), () => (location.hash = "#/mis"))) : null)),
     el("div", { class: "barra" },
       el("button", { class: "principal", onclick: () => abrirEditorNuevo(arbol, p) }, "✎ Crear mi versión a partir de esta"),
+      el("button", { onclick: () => elegirParaComparar(p) }, "⇆ Comparar con…"),
       el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
       el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"),
       el("button", { class: "derecha", onclick: async () => {
         try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
         catch { aviso("No se pudo copiar", true); }
       } }, "Copiar como texto")),
+    resumenReac,
+    el("div", { style: "height:8px" }),
     panel);
+}
+
+// ===== Comparar dos propuestas =====
+async function elegirParaComparar(p) {
+  let otras;
+  try {
+    const [pub, mias] = await Promise.all([leer("propuestas?select=id,titulo,usuario_id,publicada&publicada=eq.true&order=publicada_en.desc"), rpc("mis_propuestas")]);
+    const vistas = new Set();
+    otras = [...mias, ...pub].filter((x) => x.id !== p.id && !vistas.has(x.id) && vistas.add(x.id));
+  } catch (e) { fallo(e); return; }
+  if (!otras.length) { aviso("No hay otras propuestas con las que comparar todavía"); return; }
+  let elegida = null;
+  await dialogo(`Comparar «${p.titulo}» con…`, el("div", { class: "opciones" }, otras.map((o) => el("button", { type: "button", onclick: (ev) => { elegida = o; ev.currentTarget.closest("dialog").close(); } },
+    el("strong", { text: o.titulo }), el("small", { text: o.publicada ? "Publicada" : "Tu borrador" })))), [{ texto: "Cancelar", valor: null }]);
+  if (elegida) location.hash = `#/comparar/${p.id}/${elegida.id}`;
+}
+
+// Mapa ruta ("proveedores/mantenimiento") -> id de carpeta
+function rutas(lista, prefijo = "", m = new Map()) {
+  for (const c of lista) {
+    const r = prefijo + "/" + c.nombre.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    if (!m.has(r)) m.set(r, c.id);
+    rutas(c.hijos, r, m);
+  }
+  return m;
+}
+
+async function vistaComparar(idA, idB) {
+  const ruta = rutaActual;
+  app.replaceChildren(el("p", { class: "cargando", text: "Comparando…" }));
+  let a, b, ctx;
+  try {
+    [a, b, ctx] = await Promise.all([
+      rpc("obtener_propuesta", { p_id: idA }).then((r) => r[0]),
+      rpc("obtener_propuesta", { p_id: idB }).then((r) => r[0]),
+      cargarVotosYPerfiles(),
+    ]);
+  } catch (e) { fallo(e); return; }
+  if (rutaActual !== ruta) return;
+  if (!a || !b) { app.replaceChildren(el("p", { class: "vacio", text: "No se encontró alguna de las propuestas." })); return; }
+  const arbolA = normalizar(a.estructura), arbolB = normalizar(b.estructura);
+  const rA = rutas(arbolA), rB = rutas(arbolB);
+  const marcasA = new Map(), marcasB = new Map();
+  let comunes = 0, soloA = 0, soloB = 0;
+  for (const [r, id] of rA) { if (rB.has(r)) { marcasA.set(id, "comun"); comunes++; } else { marcasA.set(id, "solo-a"); soloA++; } }
+  for (const [r, id] of rB) { if (rA.has(r)) marcasB.set(id, "comun"); else { marcasB.set(id, "solo-b"); soloB++; } }
+  const total = new Set([...rA.keys(), ...rB.keys()]).size || 1;
+
+  const cerradasA = new Set(), cerradasB = new Set();
+  const panelA = el("div", { class: "panel" }), panelB = el("div", { class: "panel" });
+  const pintarA = () => panelA.replaceChildren(arbolLectura(arbolA, cerradasA, { repintar: pintarA, marcas: marcasA }));
+  const pintarB = () => panelB.replaceChildren(arbolLectura(arbolB, cerradasB, { repintar: pintarB, marcas: marcasB }));
+  pintarA(); pintarB();
+
+  const cabecera = (p, letra) => el("div", {},
+    el("h2", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? null : el("span", { class: "etiqueta borrador", text: "Borrador" })),
+    el("div", { class: "meta", text: "Por " + nombreAutor(p, ctx) + " · " + contarCarpetas(letra === "a" ? arbolA : arbolB) + " carpetas" }));
+
+  app.replaceChildren(
+    el("p", {}, el("a", { href: "#/p/" + a.id, text: "← Volver a «" + a.titulo + "»" })),
+    el("h1", { text: "Comparar propuestas" }),
+    el("div", { class: "cifras" },
+      el("div", { class: "cifra" }, el("b", { text: Math.round((comunes / total) * 100) + "%" }), "se parecen"),
+      el("div", { class: "cifra" }, el("b", { text: String(comunes) }), "carpetas en común"),
+      el("div", { class: "cifra", style: "border-color:#e67e22" }, el("b", { text: String(soloA) }), "solo en la izquierda"),
+      el("div", { class: "cifra", style: "border-color:#3b6fb6" }, el("b", { text: String(soloB) }), "solo en la derecha")),
+    el("div", { class: "leyenda" }, el("span", { class: "la", text: "Solo en la izquierda" }), el("span", { class: "lb", text: "Solo en la derecha" }), el("span", { class: "lc", text: "En las dos (mismo sitio y nombre)" })),
+    el("div", { class: "barra" },
+      el("button", { onclick: () => (location.hash = `#/comparar/${b.id}/${a.id}`) }, "⇆ Intercambiar lados"),
+      el("button", { onclick: () => { cerradasA.clear(); cerradasB.clear(); pintarA(); pintarB(); } }, "Desplegar todo")),
+    el("div", { class: "comparar" },
+      el("div", {}, cabecera(a, "a"), el("div", { style: "height:8px" }), panelA),
+      el("div", {}, cabecera(b, "b"), el("div", { style: "height:8px" }), panelB)));
 }
 
 // ===== Operaciones sobre el árbol del editor =====
@@ -878,6 +1092,7 @@ async function vistaEditor(id) {
     lista.push(c);
     if (padreId) cerradasEditor.delete(padreId);
     editandoId = c.id;
+    animar.nuevas.add(c.id);
     cambio();
   }
 
@@ -886,6 +1101,7 @@ async function vistaEditor(id) {
     if (!t) return;
     const c = { id: nuevoId(), nombre: "Nueva carpeta", descripcion: "", hijos: copiaNueva(t.estructura) };
     lista.push(c);
+    animar.nuevas.add(c.id); todosLosIds(c.hijos).forEach((i) => animar.nuevas.add(i));
     if (padreId) cerradasEditor.delete(padreId);
     editandoId = c.id;
     cambio();
@@ -906,7 +1122,10 @@ async function vistaEditor(id) {
     if (opcion === "aplicar") {
       const t = await elegirPlantilla(`Aplicar plantilla a «${c.nombre}»`, "Se añadirán las subcarpetas de la plantilla que no existan ya en esta carpeta.");
       if (!t) return;
+      const antes = new Set(todosLosIds(c.hijos));
       const n = fusionar(c.hijos, t.estructura);
+      todosLosIds(c.hijos).forEach((i) => { if (!antes.has(i)) animar.nuevas.add(i); });
+      animar.destellos.add(c.id);
       cerradasEditor.delete(c.id);
       aviso(n ? (n === 1 ? "Añadida 1 carpeta" : `Añadidas ${n} carpetas`) : "Ya tenía todas las carpetas de la plantilla");
       if (n) cambio();
@@ -930,12 +1149,12 @@ async function vistaEditor(id) {
   function fila(c, info) {
     const tieneHijos = c.hijos.length > 0;
     const abierta = !cerradasEditor.has(c.id);
-    const f = el("div", { class: "fila", draggable: editandoId === c.id ? null : "true" });
+    const f = el("div", { class: "fila" + (animar.nuevas.has(c.id) ? " nueva" : "") + (animar.destellos.has(c.id) ? " destello" : ""), draggable: editandoId === c.id ? null : "true" });
     f.dataset.id = c.id;
 
     const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), title: abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶",
       onclick: () => { abierta ? cerradasEditor.add(c.id) : cerradasEditor.delete(c.id); pintar(); } });
-    f.append(caret, el("span", { class: "icono", text: abierta && tieneHijos ? "📂" : "📁" }));
+    f.append(caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }));
 
     if (editandoId === c.id) {
       const inp = el("input", { type: "text", maxlength: "120", value: c.nombre, "aria-label": "Nombre de la carpeta" });
@@ -965,22 +1184,23 @@ async function vistaEditor(id) {
         info.lista.splice(info.lista.indexOf(c) + 1, 0, copia);
         cerradasEditor.add(copia.id);
         editandoId = copia.id;
+        animar.nuevas.add(copia.id);
         cambio();
       }),
       accion("▦", "Plantillas", () => menuPlantillas(c)),
       accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
       accion("ℹ", "Descripción", () => editarDescripcion(c, cambio)),
-      accion("↑", "Subir", () => ops.subir(arbol, c.id) && cambio()),
-      accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && cambio()),
-      accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && cambio()),
-      accion("→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); cambio(); } }),
+      accion("↑", "Subir", () => ops.subir(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
+      accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
+      accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
+      accion("→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); animar.destellos.add(c.id); cambio(); } }),
       accion("🗑", "Eliminar", async () => {
         const n = contarCarpetas(c.hijos);
         const pos = info.lista.indexOf(c);
+        const salir = (fn) => { f.classList.add("saliendo"); setTimeout(fn, 200); };
         if (!n) {
           if (!confirm(`¿Eliminar "${c.nombre}"?`)) return;
-          info.lista.splice(pos, 1);
-          return cambio();
+          return salir(() => { info.lista.splice(pos, 1); cambio(); });
         }
         const r = await dialogo(`Eliminar «${c.nombre}»`,
           el("p", { text: `Esta carpeta contiene ${n} subcarpeta${n === 1 ? "" : "s"}. ¿Qué quieres hacer con ellas?` }),
@@ -988,8 +1208,8 @@ async function vistaEditor(id) {
            { texto: "Conservarlas (suben un nivel)", valor: "subir" },
            { texto: "Eliminar todo", valor: "todo", clase: "principal" }]);
         if (!r) return;
-        info.lista.splice(pos, 1, ...(r === "subir" ? c.hijos : []));
-        cambio();
+        if (r === "subir") c.hijos.forEach((h) => animar.destellos.add(h.id));
+        salir(() => { info.lista.splice(pos, 1, ...(r === "subir" ? c.hijos : [])); cambio(); });
       }, "borrar")));
 
     // Arrastrar y soltar
@@ -1018,6 +1238,7 @@ async function vistaEditor(id) {
       const pos = posicion(ev);
       if (ops.mover(arbol, arrastrandoId, c.id, pos)) {
         if (pos === "dentro") cerradasEditor.delete(c.id);
+        animar.destellos.add(arrastrandoId);
         arrastrandoId = null;
         cambio();
       }
@@ -1027,8 +1248,8 @@ async function vistaEditor(id) {
 
   function lista(nodos) {
     const ul = el("ul", { class: "arbol" });
-    for (const c of nodos) {
-      const li = el("li", {}, fila(c, { lista: nodos }));
+    for (const [i, c] of nodos.entries()) {
+      const li = el("li", nodos === arbol ? { style: "--tono:" + tonoRaiz(i) } : {}, fila(c, { lista: nodos }));
       if (c.hijos.length && !cerradasEditor.has(c.id)) li.append(lista(c.hijos));
       ul.append(li);
     }
@@ -1040,7 +1261,7 @@ async function vistaEditor(id) {
   zonaRaiz.addEventListener("dragleave", () => zonaRaiz.classList.remove("activa"));
   zonaRaiz.addEventListener("drop", (ev) => {
     ev.preventDefault();
-    if (arrastrandoId && ops.mover(arbol, arrastrandoId, null, "raiz")) { arrastrandoId = null; cambio(); }
+    if (arrastrandoId && ops.mover(arbol, arrastrandoId, null, "raiz")) { animar.destellos.add(arrastrandoId); arrastrandoId = null; cambio(); }
   });
 
   function pintar() {
@@ -1050,6 +1271,7 @@ async function vistaEditor(id) {
       arbol.length ? zonaRaiz : null);
     const inp = panel.querySelector(".fila input");
     if (inp && panel.isConnected) { inp.focus(); inp.select(); }
+    limpiarAnimaciones();
   }
 
   // Título y explicación
