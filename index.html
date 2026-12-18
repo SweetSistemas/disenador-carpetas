@@ -156,6 +156,8 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 // ===== Configuración de Supabase (la clave publishable es pública, no es un secreto) =====
 const SUPABASE_URL = "https://bcmvxtqxfrfynanswjkp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Qz5fDbxcbmAO01nVnheFlg_80RDzICq";
+// Poner a true cuando la plantilla de correo incluya el código ({{ .Token }}); requiere SMTP propio en Supabase
+const MOSTRAR_CODIGO = false;
 const ESTABLECIMIENTOS = ["Sweet Rooms", "Sweet Hoteles Valencia", "Sweet Hoteles Denia"];
 
 const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", persistSession: true, detectSessionInUrl: true } });
@@ -274,8 +276,9 @@ function vistaEntrar() {
     caja.replaceChildren(
       el("h1", { text: "Revisa tu correo" }),
       el("p", {}, "Te hemos enviado un correo a ", el("strong", { text: email.value.trim() }), ". Pulsa el enlace que contiene para entrar."),
-      el("p", { class: "meta", text: "Si abres el correo en otro dispositivo (por ejemplo el móvil), escribe aquí el código que aparece en él." }),
-      el("form", { onsubmit: async (ev) => {
+      MOSTRAR_CODIGO ? el("p", { class: "meta", text: "Si abres el correo en otro dispositivo (por ejemplo el móvil), escribe aquí el código que aparece en él." })
+                     : el("p", { class: "meta", text: "Abre el enlace en el ordenador donde quieras usar la web. Si te llega al móvil, puedes reenviarte el correo o copiar el enlace al navegador del ordenador." }),
+      el("form", { style: MOSTRAR_CODIGO ? null : "display:none", onsubmit: async (ev) => {
         ev.preventDefault();
         const { error } = await sb.auth.verifyOtp({ email: email.value.trim(), token: codigo.value.trim(), type: "email" });
         if (error) aviso("Código incorrecto o caducado. Pide un correo nuevo si hace falta.", true);
@@ -284,6 +287,7 @@ function vistaEntrar() {
         el("div", { class: "botones" },
           el("button", { type: "button", onclick: pasoEmail }, "Usar otro correo"),
           el("button", { class: "principal", type: "submit" }, "Entrar con el código"))),
+      MOSTRAR_CODIGO ? null : el("div", { class: "botones" }, el("button", { type: "button", onclick: pasoEmail }, "Usar otro correo")),
       el("p", { class: "ayuda", text: "¿No llega? Mira en la carpeta de correo no deseado. El enlace caduca en una hora." }));
   };
 
