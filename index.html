@@ -110,40 +110,33 @@
   }
   #aviso.error { background: var(--peligro); }
   .cargando { color: var(--suave); padding: 30px 0; text-align: center; }
+  header nav { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  header nav a { color: var(--tinta); text-decoration: none; font-size: 14px; }
+  header nav a.activo { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+  .caja { max-width: 440px; margin: 40px auto; background: var(--papel); border: 1px solid var(--borde); border-radius: 14px; padding: 28px; }
+  .caja h1 { margin-bottom: 8px; }
+  .caja label, .campos label { display: block; font-weight: 600; margin: 14px 0 4px; }
+  .caja select { width: 100%; }
+  .caja .botones { margin-top: 20px; display: flex; gap: 8px; justify-content: flex-end; }
+  .etiqueta { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 99px; background: #eee; color: var(--suave); margin-left: 6px; vertical-align: middle; font-weight: 600; }
+  .etiqueta.publicada { background: var(--acento-claro); color: var(--acento); }
+  .etiqueta.borrador { background: #fff3d6; color: #8a5a00; }
+  .etiqueta.cambio { background: #fde8e7; color: var(--peligro); }
+  .campos { background: var(--papel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 4px 16px 16px; margin-bottom: 16px; }
+  .campos textarea { min-height: 70px; }
+  .peligro { color: var(--peligro); }
+  button.peligro:hover { border-color: var(--peligro); }
 </style>
 </head>
 <body>
 <header>
   <a class="marca" href="#/">📁 Diseñador de Carpetas</a>
   <span class="sub">Propón y vota cómo organizamos nuestros archivos</span>
+  <nav id="menu"></nav>
   <span class="usuario" id="usuario"></span>
 </header>
 <main id="app"><p class="cargando">Cargando…</p></main>
 <div id="aviso"></div>
-
-<dialog id="dlgNombre">
-  <form method="dialog" id="formNombre">
-    <h2>¡Hola! ¿Cómo te llamas?</h2>
-    <p class="meta">Tu nombre aparecerá en tus propuestas y votos. Pon nombre y apellido, o nombre y hotel, para que te reconozcan.</p>
-    <input type="text" id="inpNombre" maxlength="60" required autocomplete="name" placeholder="Ej.: Laura Gómez, recepción Sweet Centro">
-    <div class="botones"><button class="principal" type="submit">Entrar</button></div>
-  </form>
-</dialog>
-
-<dialog id="dlgGuardar">
-  <form method="dialog" id="formGuardar">
-    <h2>Guardar propuesta</h2>
-    <label for="inpTitulo">Título</label>
-    <input type="text" id="inpTitulo" maxlength="120" required placeholder="Ej.: Organización por departamentos">
-    <label for="inpExplicacion">Explicación</label>
-    <textarea id="inpExplicacion" maxlength="4000" placeholder="¿Qué cambias y por qué? ¿Qué problema resuelve?"></textarea>
-    <p class="ayuda">Una vez guardada no se puede modificar, pero siempre puedes crear otra versión a partir de ella.</p>
-    <div class="botones">
-      <button type="button" id="btnCancelarGuardar">Cancelar</button>
-      <button class="principal" type="submit" id="btnConfirmarGuardar">Guardar y publicar</button>
-    </div>
-  </form>
-</dialog>
 
 <dialog id="dlgDesc">
   <form method="dialog" id="formDesc">
@@ -157,10 +150,15 @@
   </form>
 </dialog>
 
-<script>
+<script type="module">
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
 // ===== Configuración de Supabase (la clave publishable es pública, no es un secreto) =====
 const SUPABASE_URL = "https://bcmvxtqxfrfynanswjkp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Qz5fDbxcbmAO01nVnheFlg_80RDzICq";
+const ESTABLECIMIENTOS = ["Sweet Rooms", "Sweet Hoteles Valencia", "Sweet Hoteles Denia"];
+
+const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: "implicit", persistSession: true, detectSessionInUrl: true } });
 
 // ===== Utilidades =====
 const $ = (sel) => document.querySelector(sel);
@@ -173,9 +171,10 @@ function el(tag, attrs = {}, ...hijos) {
     if (k === "class") e.className = v;
     else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
     else if (k === "text") e.textContent = v;
+    else if (k === "value") e.value = v;
     else e.setAttribute(k, v === true ? "" : v);
   }
-  for (const h of hijos.flat()) if (h != null && h !== false) e.append(h instanceof Node ? h : document.createTextNode(h));
+  for (const h of hijos.flat(Infinity)) if (h != null && h !== false) e.append(h instanceof Node ? h : document.createTextNode(h));
   return e;
 }
 
@@ -186,22 +185,27 @@ function aviso(msg, error = false) {
   a.className = error ? "error" : "";
   a.style.display = "block";
   clearTimeout(avisoTimer);
-  avisoTimer = setTimeout(() => (a.style.display = "none"), error ? 6000 : 3000);
+  avisoTimer = setTimeout(() => (a.style.display = "none"), error ? 7000 : 3000);
 }
 
+function fallo(e) {
+  console.error(e);
+  aviso("Algo ha fallado: " + (e && e.message ? e.message : e), true);
+}
+
+// Lanza el error de Supabase si lo hay; devuelve los datos si no
+function ok({ data, error }) { if (error) throw error; return data; }
+
 function nuevoId() {
-  return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  return crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
 }
 
 function fecha(iso) {
   return new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
-function contarCarpetas(lista) {
-  return lista.reduce((n, c) => n + 1 + contarCarpetas(c.hijos || []), 0);
-}
+function contarCarpetas(lista) { return lista.reduce((n, c) => n + 1 + contarCarpetas(c.hijos || []), 0); }
 
-// Normaliza una estructura que viene de la base de datos
 function normalizar(lista) {
   if (!Array.isArray(lista)) return [];
   return lista.map((c) => ({
@@ -211,148 +215,212 @@ function normalizar(lista) {
     hijos: normalizar(c.hijos),
   }));
 }
+function clonar(lista) { return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, hijos: clonar(c.hijos) })); }
+function todosLosIds(lista, out = []) { for (const c of lista) { out.push(c.id); todosLosIds(c.hijos, out); } return out; }
 
-// Copia profunda con ids nuevos (para versiones nuevas)
-function clonar(lista) {
-  return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, hijos: clonar(c.hijos) }));
+function nombreAutor(p) {
+  return p.autor ? `${p.autor.nombre} (${p.autor.puesto}, ${p.autor.establecimiento})` : "Sin autor";
 }
 
-// ===== API de Supabase (REST) =====
-async function api(ruta, opciones = {}) {
-  const resp = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {
-    ...opciones,
-    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(opciones.headers || {}) },
-  });
-  if (!resp.ok) {
-    let detalle = "";
-    try { const j = await resp.json(); detalle = j.message || JSON.stringify(j); } catch {}
-    const err = new Error(detalle || resp.statusText);
-    err.status = resp.status;
-    throw err;
-  }
-  if (resp.status === 204) return null;
-  const txt = await resp.text();
-  return txt ? JSON.parse(txt) : null;
+// ===== Sesión y perfil =====
+let sesion = null;   // sesión de Supabase Auth
+let perfil = null;   // { id, nombre, puesto, establecimiento, es_admin }
+
+async function cargarPerfil() {
+  if (!sesion) { perfil = null; return; }
+  const r = ok(await sb.from("perfiles").select("id,nombre,puesto,establecimiento,es_admin").eq("id", sesion.user.id).maybeSingle());
+  perfil = r || null;
 }
 
-const db = {
-  listar: () => api("propuestas?select=id,titulo,explicacion,autor,basada_en,creada_en&order=creada_en.desc"),
-  votos: () => api("votos?select=propuesta_id,votante"),
-  obtener: async (id) => {
-    const r = await api(`propuestas?id=eq.${encodeURIComponent(id)}&select=*`);
-    return r && r[0];
-  },
-  crear: async (datos) => {
-    const r = await api("propuestas", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(datos) });
-    return r[0];
-  },
-  votar: (propuesta_id, votante) => api("votos", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ propuesta_id, votante }) }),
-  quitarVoto: (propuesta_id, votante) =>
-    api(`votos?propuesta_id=eq.${encodeURIComponent(propuesta_id)}&votante=eq.${encodeURIComponent(votante)}`, { method: "DELETE" }),
-};
-
-function errorConexion(e) {
-  console.error(e);
-  aviso("No se pudo conectar con la base de datos: " + e.message, true);
+function pintarCabecera() {
+  const menu = $("#menu"), u = $("#usuario");
+  menu.textContent = ""; u.textContent = "";
+  if (!perfil) return;
+  const h = location.hash || "#/";
+  menu.append(
+    el("a", { href: "#/", class: h === "#/" ? "activo" : null }, "Propuestas"),
+    el("a", { href: "#/mis", class: h === "#/mis" ? "activo" : null }, "Mis propuestas"));
+  u.append(
+    el("a", { href: "#/perfil", title: "Editar mi perfil", style: "color:inherit" }, el("strong", { text: perfil.nombre }), perfil.es_admin ? " (admin)" : ""),
+    " · ",
+    el("button", { class: "enlace", onclick: async () => { await sb.auth.signOut(); } }, "Salir"));
 }
 
-// ===== Nombre del usuario =====
-let nombre = localStorage.getItem("dc_nombre") || "";
+// ----- Pantalla de acceso por email -----
+function vistaEntrar() {
+  const email = el("input", { type: "email", required: true, autocomplete: "email", placeholder: "tu.correo@empresa.com", style: "width:100%" });
+  const caja = el("div", { class: "caja" });
 
-function pintarUsuario() {
-  const u = $("#usuario");
-  u.textContent = "";
-  if (nombre) u.append("Hola, ", el("strong", { text: nombre }), " · ", el("button", { class: "enlace", onclick: pedirNombre }, "cambiar"));
+  const pasoEmail = () => caja.replaceChildren(
+    el("h1", { text: "Entrar" }),
+    el("p", { class: "meta", text: "Escribe tu correo y te enviaremos un enlace para entrar. No hace falta contraseña." }),
+    el("form", { onsubmit: async (ev) => {
+      ev.preventDefault();
+      const btn = ev.submitter; btn.disabled = true;
+      const { error } = await sb.auth.signInWithOtp({ email: email.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+      btn.disabled = false;
+      if (error) {
+        const msg = /rate limit/i.test(error.message) ? "Se han enviado demasiados correos en poco tiempo. Espera un rato y vuelve a intentarlo." : error.message;
+        aviso("No se pudo enviar el correo: " + msg, true);
+        return;
+      }
+      pasoCodigo();
+    } },
+      el("label", { text: "Correo electrónico" }), email,
+      el("div", { class: "botones" }, el("button", { class: "principal", type: "submit" }, "Enviarme el enlace"))));
+
+  const pasoCodigo = () => {
+    const codigo = el("input", { type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "10", placeholder: "123456", style: "width:100%" });
+    caja.replaceChildren(
+      el("h1", { text: "Revisa tu correo" }),
+      el("p", {}, "Te hemos enviado un correo a ", el("strong", { text: email.value.trim() }), ". Pulsa el enlace que contiene para entrar."),
+      el("p", { class: "meta", text: "Si abres el correo en otro dispositivo (por ejemplo el móvil), escribe aquí el código que aparece en él." }),
+      el("form", { onsubmit: async (ev) => {
+        ev.preventDefault();
+        const { error } = await sb.auth.verifyOtp({ email: email.value.trim(), token: codigo.value.trim(), type: "email" });
+        if (error) aviso("Código incorrecto o caducado. Pide un correo nuevo si hace falta.", true);
+      } },
+        el("label", { text: "Código del correo" }), codigo,
+        el("div", { class: "botones" },
+          el("button", { type: "button", onclick: pasoEmail }, "Usar otro correo"),
+          el("button", { class: "principal", type: "submit" }, "Entrar con el código"))),
+      el("p", { class: "ayuda", text: "¿No llega? Mira en la carpeta de correo no deseado. El enlace caduca en una hora." }));
+  };
+
+  pasoEmail();
+  app.replaceChildren(caja);
 }
 
-function pedirNombre() {
-  const dlg = $("#dlgNombre");
-  $("#inpNombre").value = nombre;
-  dlg.showModal();
+// ----- Crear o editar perfil -----
+function vistaPerfil() {
+  const nuevo = !perfil;
+  const nombre = el("input", { type: "text", maxlength: "60", required: true, value: perfil ? perfil.nombre : "", placeholder: "Nombre y apellido" });
+  const puesto = el("input", { type: "text", maxlength: "60", required: true, value: perfil ? perfil.puesto : "", placeholder: "Ej.: Recepción, Mantenimiento, Dirección…" });
+  const est = el("select", { required: true },
+    el("option", { value: "", text: "Elige tu establecimiento…" }),
+    ESTABLECIMIENTOS.map((e) => el("option", { value: e, text: e })));
+  est.value = perfil ? perfil.establecimiento : "";
+
+  app.replaceChildren(el("div", { class: "caja" },
+    el("h1", { text: nuevo ? "Completa tu perfil" : "Mi perfil" }),
+    el("p", { class: "meta" }, nuevo ? "Es la primera vez que entras. Así sabremos quién propone qué." : "Correo: ", nuevo ? null : el("strong", { text: sesion.user.email })),
+    el("form", { onsubmit: async (ev) => {
+      ev.preventDefault();
+      const datos = { nombre: nombre.value.trim().replace(/\s+/g, " "), puesto: puesto.value.trim(), establecimiento: est.value };
+      if (datos.nombre.length < 2 || datos.puesto.length < 2 || !datos.establecimiento) { aviso("Rellena los tres campos", true); return; }
+      try {
+        if (nuevo) ok(await sb.from("perfiles").insert({ id: sesion.user.id, ...datos }));
+        else ok(await sb.from("perfiles").update(datos).eq("id", perfil.id));
+        await cargarPerfil();
+        pintarCabecera();
+        aviso(nuevo ? "¡Bienvenido/a!" : "Perfil guardado");
+        location.hash = "#/";
+        if (nuevo) enrutar();
+      } catch (e) { fallo(e); }
+    } },
+      el("label", { text: "Nombre" }), nombre,
+      el("label", { text: "Puesto" }), puesto,
+      el("label", { text: "Establecimiento" }), est,
+      el("div", { class: "botones" },
+        nuevo ? null : el("a", { class: "boton", href: "#/" }, "Cancelar"),
+        el("button", { class: "principal", type: "submit" }, nuevo ? "Empezar" : "Guardar")))));
 }
-$("#dlgNombre").addEventListener("cancel", (ev) => { if (!nombre) ev.preventDefault(); });
-$("#formNombre").addEventListener("submit", () => {
-  const v = $("#inpNombre").value.trim().replace(/\s+/g, " ");
-  if (!v) return;
-  nombre = v;
-  localStorage.setItem("dc_nombre", nombre);
-  pintarUsuario();
-  enrutar();
-});
-
-// ===== Borrador del editor (se guarda en el navegador) =====
-let borrador = null; // { arbol, basada_en, basada_titulo, modificado }
-try { borrador = JSON.parse(localStorage.getItem("dc_borrador") || "null"); } catch { borrador = null; }
-if (borrador) borrador.arbol = normalizar(borrador.arbol);
-
-function guardarBorrador() {
-  if (borrador) localStorage.setItem("dc_borrador", JSON.stringify(borrador));
-  else localStorage.removeItem("dc_borrador");
-}
-
-function empezarBorrador(arbol, basada) {
-  if (borrador && borrador.modificado && !confirm("Tienes un borrador sin guardar. ¿Descartarlo y empezar uno nuevo?")) {
-    location.hash = "#/editor";
-    return;
-  }
-  borrador = { arbol: clonar(arbol), basada_en: basada ? basada.id : null, basada_titulo: basada ? basada.titulo : null, modificado: false };
-  guardarBorrador();
-  location.hash = "#/editor";
-}
-
-window.addEventListener("beforeunload", (ev) => {
-  // El borrador está a salvo en el navegador, pero avisamos por si cierran sin querer.
-  if (location.hash === "#/editor" && borrador && borrador.modificado) { ev.preventDefault(); ev.returnValue = ""; }
-});
 
 // ===== Enrutado =====
-function enrutar() {
-  if (!nombre) { pedirNombre(); return; }
+let editorSucio = false;
+let rutaActual = null;
+
+async function enrutar() {
   const h = location.hash || "#/";
-  if (h.startsWith("#/p/")) vistaPropuesta(decodeURIComponent(h.slice(4)));
-  else if (h === "#/editor") vistaEditor();
-  else vistaLista();
+  if (rutaActual && rutaActual.startsWith("#/editor") && h !== rutaActual && editorSucio) {
+    if (!confirm("Tienes cambios sin guardar en el editor. ¿Salir igualmente?")) { history.replaceState(null, "", rutaActual); return; }
+    editorSucio = false;
+    localStorage.removeItem("dc_editor");
+  }
+  if (rutaActual && rutaActual.startsWith("#/editor") && h !== rutaActual) editor = null;
+  rutaActual = h;
+  pintarCabecera();
+  if (!sesion) return vistaEntrar();
+  if (!perfil) return vistaPerfil();
   window.scrollTo(0, 0);
+  if (h === "#/perfil") return vistaPerfil();
+  if (h === "#/mis") return vistaMis();
+  if (h.startsWith("#/p/")) return vistaPropuesta(decodeURIComponent(h.slice(4)));
+  if (h.startsWith("#/editor/")) return vistaEditor(decodeURIComponent(h.slice(9)));
+  return vistaLista();
 }
 window.addEventListener("hashchange", enrutar);
+window.addEventListener("beforeunload", (ev) => { if (editorSucio) { ev.preventDefault(); ev.returnValue = ""; } });
+
+// ===== Datos =====
+const CAMPOS = "id,titulo,explicacion,basada_en,publicada,publicada_en,editada_en,creada_en,actualizada_en,usuario_id,autor:perfiles!propuestas_usuario_id_fkey(nombre,puesto,establecimiento)";
+
+async function cargarVotosYPerfiles() {
+  const [votos, perfiles] = await Promise.all([
+    sb.from("votos").select("propuesta_id,usuario_id,creado_en").then(ok),
+    sb.from("perfiles").select("id,nombre,puesto,establecimiento").then(ok),
+  ]);
+  return { votos, perfiles: Object.fromEntries(perfiles.map((p) => [p.id, p])) };
+}
+
+function puedeModificar(p) { return perfil && (p.usuario_id === perfil.id || perfil.es_admin); }
 
 // ===== Votos =====
-function botonVoto(p, votos, alCambiar) {
-  const lista = votos.filter((v) => v.propuesta_id === p.id);
-  const votado = lista.some((v) => v.votante === nombre);
+function botonVoto(p, ctx, alCambiar) {
+  const lista = ctx.votos.filter((v) => v.propuesta_id === p.id);
+  const mio = lista.find((v) => v.usuario_id === perfil.id);
+  const nombres = lista.map((v) => (ctx.perfiles[v.usuario_id] || {}).nombre || "?");
   const b = el("button", {
-    class: "voto" + (votado ? " votado" : ""),
-    title: lista.length ? "Votos de: " + lista.map((v) => v.votante).join(", ") : "Nadie ha votado todavía",
-  }, el("span", { class: "num", text: String(lista.length) }), el("span", { class: "txt", text: votado ? "votada ✓" : "votar" }));
+    class: "voto" + (mio ? " votado" : ""),
+    title: lista.length ? "Votos de: " + nombres.join(", ") : "Nadie ha votado todavía",
+    disabled: !p.publicada,
+  }, el("span", { class: "num", text: String(lista.length) }), el("span", { class: "txt", text: mio ? "votada ✓" : "votar" }));
   b.addEventListener("click", async () => {
     b.disabled = true;
     try {
-      if (votado) await db.quitarVoto(p.id, nombre);
-      else await db.votar(p.id, nombre);
-      aviso(votado ? "Voto retirado" : "¡Voto registrado!");
+      if (mio) ok(await sb.from("votos").delete().eq("propuesta_id", p.id).eq("usuario_id", perfil.id));
+      else ok(await sb.from("votos").insert({ propuesta_id: p.id }));
+      aviso(mio ? "Voto retirado" : "¡Voto registrado!");
       alCambiar();
     } catch (e) {
-      if (e.status === 409) { aviso("Ya habías votado esta propuesta"); alCambiar(); }
-      else { errorConexion(e); b.disabled = false; }
+      if (e.code === "23505") { aviso("Ya habías votado esta propuesta"); alCambiar(); }
+      else { fallo(e); b.disabled = false; }
     }
   });
   return b;
 }
 
-// ===== Vista: lista de propuestas =====
+function cambioDesdeMiVoto(p, ctx) {
+  const mio = ctx.votos.find((v) => v.propuesta_id === p.id && v.usuario_id === perfil.id);
+  return mio && p.editada_en && new Date(p.editada_en) > new Date(mio.creado_en);
+}
+
+function etiquetas(p, ctx) {
+  return [
+    p.publicada ? null : el("span", { class: "etiqueta borrador", text: "Borrador" }),
+    p.editada_en && p.publicada ? el("span", { class: "etiqueta", title: "Editada el " + fecha(p.editada_en), text: "Editada " + fecha(p.editada_en) }) : null,
+    cambioDesdeMiVoto(p, ctx) ? el("span", { class: "etiqueta cambio", text: "Ha cambiado desde tu voto" }) : null,
+  ];
+}
+
+// ===== Vista: lista de propuestas publicadas =====
 let orden = localStorage.getItem("dc_orden") || "votos";
 
 async function vistaLista() {
   app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuestas…" }));
-  let propuestas, votos;
-  try { [propuestas, votos] = await Promise.all([db.listar(), db.votos()]); }
-  catch (e) { errorConexion(e); app.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las propuestas. Recarga la página en un momento." })); return; }
-  if ((location.hash || "#/") !== "#/" && location.hash !== "") return;
+  let propuestas, ctx;
+  try {
+    [propuestas, ctx] = await Promise.all([
+      sb.from("propuestas").select(CAMPOS).eq("publicada", true).order("publicada_en", { ascending: false }).then(ok),
+      cargarVotosYPerfiles(),
+    ]);
+  } catch (e) { fallo(e); app.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las propuestas. Recarga la página en un momento." })); return; }
+  if (rutaActual !== "#/" && rutaActual !== "") return;
 
-  const cuenta = (id) => votos.filter((v) => v.propuesta_id === id).length;
+  const cuenta = (id) => ctx.votos.filter((v) => v.propuesta_id === id).length;
   const porId = Object.fromEntries(propuestas.map((p) => [p.id, p]));
   const ordenadas = [...propuestas].sort((a, b) =>
-    orden === "votos" ? cuenta(b.id) - cuenta(a.id) || b.creada_en.localeCompare(a.creada_en) : b.creada_en.localeCompare(a.creada_en));
+    orden === "votos" ? cuenta(b.id) - cuenta(a.id) || b.publicada_en.localeCompare(a.publicada_en) : b.publicada_en.localeCompare(a.publicada_en));
 
   const selOrden = el("select", { "aria-label": "Ordenar" },
     el("option", { value: "votos", text: "Más votadas primero" }),
@@ -360,30 +428,75 @@ async function vistaLista() {
   selOrden.value = orden;
   selOrden.addEventListener("change", () => { orden = selOrden.value; localStorage.setItem("dc_orden", orden); vistaLista(); });
 
-  const barra = el("div", { class: "barra" },
-    el("button", { class: "principal", onclick: () => empezarBorrador([], null) }, "＋ Nueva propuesta desde cero"),
-    borrador ? el("button", { onclick: () => (location.hash = "#/editor") }, "✎ Continuar mi borrador") : null,
-    el("span", { class: "derecha" }, selOrden));
-
   const tarjetas = ordenadas.map((p) => {
     const base = p.basada_en && porId[p.basada_en];
     return el("div", { class: "tarjeta" },
-      botonVoto(p, votos, vistaLista),
+      botonVoto(p, ctx, vistaLista),
       el("div", { class: "cuerpo" },
-        el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo })),
-        el("div", { class: "meta" },
-          "Por ", el("strong", { text: p.autor }), " · " + fecha(p.creada_en),
+        el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), etiquetas(p, ctx)),
+        el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p) }), " · " + fecha(p.publicada_en),
           base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
         p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
-        el("div", { class: "barra", style: "margin-bottom:0" },
-          el("a", { class: "boton", href: "#/p/" + p.id }, "Ver carpetas"))));
+        el("div", { class: "barra", style: "margin-bottom:0" }, el("a", { class: "boton", href: "#/p/" + p.id }, "Ver carpetas"))));
   });
 
   app.replaceChildren(
     el("h1", { text: "Propuestas" }),
     el("p", { class: "meta", text: "Mira las propuestas, vota las que te convenzan y crea tu propia versión a partir de cualquiera de ellas." }),
-    barra,
-    ...(tarjetas.length ? tarjetas : [el("p", { class: "vacio", text: "Todavía no hay propuestas. ¡Crea la primera!" })]));
+    el("div", { class: "barra" },
+      el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null) }, "＋ Nueva propuesta desde cero"),
+      el("span", { class: "derecha" }, selOrden)),
+    ...(tarjetas.length ? tarjetas : [el("p", { class: "vacio", text: "Todavía no hay propuestas publicadas. ¡Crea la primera!" })]));
+}
+
+// ===== Acciones sobre una propuesta =====
+async function publicar(p, alTerminar) {
+  try { ok(await sb.from("propuestas").update({ publicada: true }).eq("id", p.id)); aviso("¡Propuesta publicada!"); alTerminar(); } catch (e) { fallo(e); }
+}
+async function despublicar(p, alTerminar) {
+  if (!confirm(`¿Despublicar «${p.titulo}»? Dejará de verse en la lista y volverá a tus borradores. Sus votos se conservan.`)) return;
+  try { ok(await sb.from("propuestas").update({ publicada: false }).eq("id", p.id)); aviso("Propuesta despublicada"); alTerminar(); } catch (e) { fallo(e); }
+}
+async function eliminar(p, alTerminar) {
+  if (!confirm(`¿Eliminar «${p.titulo}» para siempre? Se perderán también sus votos. No se puede deshacer.`)) return;
+  try { ok(await sb.from("propuestas").delete().eq("id", p.id)); aviso("Propuesta eliminada"); alTerminar(); } catch (e) { fallo(e); }
+}
+
+function botonesGestion(p, alCambiar, alEliminar) {
+  if (!puedeModificar(p)) return [];
+  return [
+    el("a", { class: "boton", href: "#/editor/" + p.id }, "✎ Editar"),
+    p.publicada ? el("button", { onclick: () => despublicar(p, alCambiar) }, "Despublicar")
+                : el("button", { class: "principal", onclick: () => publicar(p, alCambiar) }, "Publicar"),
+    el("button", { class: "peligro", onclick: () => eliminar(p, alEliminar) }, "Eliminar"),
+  ];
+}
+
+// ===== Vista: mis propuestas =====
+async function vistaMis() {
+  app.replaceChildren(el("p", { class: "cargando", text: "Cargando tus propuestas…" }));
+  let propuestas, ctx;
+  try {
+    [propuestas, ctx] = await Promise.all([
+      sb.from("propuestas").select(CAMPOS).eq("usuario_id", perfil.id).order("actualizada_en", { ascending: false }).then(ok),
+      cargarVotosYPerfiles(),
+    ]);
+  } catch (e) { fallo(e); return; }
+  if (rutaActual !== "#/mis") return;
+
+  const filas = propuestas.map((p) => el("div", { class: "tarjeta" },
+    botonVoto(p, ctx, vistaMis),
+    el("div", { class: "cuerpo" },
+      el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? el("span", { class: "etiqueta publicada", text: "Publicada" }) : null, etiquetas(p, ctx)),
+      el("div", { class: "meta", text: "Última modificación: " + fecha(p.actualizada_en) + (p.publicada_en ? " · publicada por primera vez: " + fecha(p.publicada_en) : "") }),
+      p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
+      el("div", { class: "barra", style: "margin-bottom:0" }, botonesGestion(p, vistaMis, vistaMis)))));
+
+  app.replaceChildren(
+    el("h1", { text: "Mis propuestas" }),
+    el("p", { class: "meta", text: "Aquí están tus borradores (solo los ves tú) y tus propuestas publicadas. Publica cuando estés listo; puedes despublicar o editar en cualquier momento." }),
+    el("div", { class: "barra" }, el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null) }, "＋ Nueva propuesta desde cero")),
+    ...(filas.length ? filas : [el("p", { class: "vacio", text: "Aún no tienes propuestas. Crea una desde cero o a partir de una publicada." })]));
 }
 
 // ===== Vista: árbol de solo lectura =====
@@ -415,21 +528,20 @@ function arbolComoTexto(lista, prefijo = "") {
   }).join("\n");
 }
 
-function todosLosIds(lista, out = []) {
-  for (const c of lista) { out.push(c.id); todosLosIds(c.hijos, out); }
-  return out;
-}
-
 // ===== Vista: una propuesta =====
 async function vistaPropuesta(id) {
+  const ruta = rutaActual;
   app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
-  let p, votos, base = null;
+  let p, ctx, base = null;
   try {
-    [p, votos] = await Promise.all([db.obtener(id), db.votos()]);
-    if (p && p.basada_en) base = await db.obtener(p.basada_en);
-  } catch (e) { errorConexion(e); return; }
-  if (location.hash !== "#/p/" + id) return;
-  if (!p) { app.replaceChildren(el("p", { class: "vacio" }, "Esta propuesta no existe. ", el("a", { href: "#/", text: "Volver a la lista" }))); return; }
+    [p, ctx] = await Promise.all([
+      sb.from("propuestas").select(CAMPOS + ",estructura").eq("id", id).maybeSingle().then(ok),
+      cargarVotosYPerfiles(),
+    ]);
+    if (p && p.basada_en) base = await sb.from("propuestas").select("id,titulo").eq("id", p.basada_en).maybeSingle().then(ok);
+  } catch (e) { fallo(e); return; }
+  if (rutaActual !== ruta) return;
+  if (!p) { app.replaceChildren(el("p", { class: "vacio" }, "Esta propuesta no existe o ya no está publicada. ", el("a", { href: "#/", text: "Volver a la lista" }))); return; }
 
   const arbol = normalizar(p.estructura);
   const cerradas = new Set();
@@ -440,14 +552,17 @@ async function vistaPropuesta(id) {
   app.replaceChildren(
     el("p", {}, el("a", { href: "#/", text: "← Todas las propuestas" })),
     el("div", { class: "tarjeta" },
-      botonVoto(p, votos, () => vistaPropuesta(id)),
+      botonVoto(p, ctx, () => vistaPropuesta(id)),
       el("div", { class: "cuerpo" },
-        el("h1", { text: p.titulo }),
-        el("div", { class: "meta" }, "Por ", el("strong", { text: p.autor }), " · " + fecha(p.creada_en) + " · " + contarCarpetas(arbol) + " carpetas",
+        el("h1", {}, p.titulo, etiquetas(p, ctx)),
+        el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p) }),
+          p.publicada_en ? " · publicada " + fecha(p.publicada_en) : "",
+          " · " + contarCarpetas(arbol) + " carpetas",
           base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
-        p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null)),
+        p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
+        puedeModificar(p) ? el("div", { class: "barra", style: "margin-bottom:0" }, botonesGestion(p, () => vistaPropuesta(id), () => (location.hash = "#/mis"))) : null)),
     el("div", { class: "barra" },
-      el("button", { class: "principal", onclick: () => empezarBorrador(arbol, p) }, "✎ Crear mi versión a partir de esta"),
+      el("button", { class: "principal", onclick: () => abrirEditorNuevo(arbol, p) }, "✎ Crear mi versión a partir de esta"),
       el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
       el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"),
       el("button", { class: "derecha", onclick: async () => {
@@ -501,16 +616,52 @@ const ops = {
   },
 };
 
-// ===== Vista: editor =====
-const cerradasEditor = new Set();
-let editandoId = null;     // carpeta cuyo nombre se está editando
-let arrastrandoId = null;
+// ===== Editor =====
+// Estado del editor: { id (null si es nueva), titulo, explicacion, arbol, basada_en, basada_titulo, publicada }
+let editor = null;
 
-function vistaEditor() {
-  if (!borrador) { location.hash = "#/"; return; }
-  const arbol = borrador.arbol;
+function respaldarEditor() { if (editor) localStorage.setItem("dc_editor", JSON.stringify(editor)); }
 
-  const cambio = () => { borrador.modificado = true; guardarBorrador(); pintar(); };
+function abrirEditorNuevo(arbol, basada) {
+  editor = {
+    id: null, titulo: basada ? "Mi versión de «" + basada.titulo + "»" : "", explicacion: "",
+    arbol: clonar(arbol), basada_en: basada ? basada.id : null, basada_titulo: basada ? basada.titulo : null, publicada: false,
+  };
+  editorSucio = false;
+  localStorage.removeItem("dc_editor");
+  if (location.hash === "#/editor/nueva") vistaEditor("nueva"); else location.hash = "#/editor/nueva";
+}
+
+async function vistaEditor(id) {
+  const ruta = rutaActual;
+  // ¿Hay cambios sin guardar de una sesión anterior para esta misma propuesta?
+  let respaldo = null;
+  try { respaldo = JSON.parse(localStorage.getItem("dc_editor") || "null"); } catch {}
+  const idReal = id === "nueva" ? null : id;
+  const yaCargado = editor && editor.id === idReal && (idReal || editor.arbol);
+
+  if (!yaCargado) {
+    if (respaldo && (respaldo.id || null) === idReal && confirm("Tienes cambios sin guardar de la última vez en esta propuesta. ¿Recuperarlos?")) {
+      editor = respaldo; editor.arbol = normalizar(editor.arbol); editorSucio = true;
+    } else if (idReal) {
+      app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
+      try {
+        const p = await sb.from("propuestas").select(CAMPOS + ",estructura").eq("id", idReal).maybeSingle().then(ok);
+        if (!p || !puedeModificar(p)) { app.replaceChildren(el("p", { class: "vacio", text: "No puedes editar esta propuesta." })); return; }
+        let basadaTitulo = null;
+        if (p.basada_en) { const b = await sb.from("propuestas").select("titulo").eq("id", p.basada_en).maybeSingle().then(ok); basadaTitulo = b && b.titulo; }
+        editor = { id: p.id, titulo: p.titulo, explicacion: p.explicacion, arbol: normalizar(p.estructura), basada_en: p.basada_en, basada_titulo: basadaTitulo, publicada: p.publicada };
+        editorSucio = false;
+      } catch (e) { fallo(e); return; }
+      if (rutaActual !== ruta) return;
+    } else {
+      editor = { id: null, titulo: "", explicacion: "", arbol: [], basada_en: null, basada_titulo: null, publicada: false };
+      editorSucio = false;
+    }
+  }
+
+  const arbol = editor.arbol;
+  const cambio = () => { editorSucio = true; respaldarEditor(); pintar(); };
 
   const panel = el("div", { class: "panel" });
   const contador = el("span", { class: "meta" });
@@ -584,9 +735,8 @@ function vistaEditor() {
     f.addEventListener("dragover", (ev) => {
       if (!arrastrandoId || arrastrandoId === c.id) return;
       ev.preventDefault();
-      const pos = posicion(ev);
       f.classList.remove("drop-antes", "drop-despues", "drop-dentro");
-      f.classList.add("drop-" + pos);
+      f.classList.add("drop-" + posicion(ev));
     });
     f.addEventListener("dragleave", () => f.classList.remove("drop-antes", "drop-despues", "drop-dentro"));
     f.addEventListener("drop", (ev) => {
@@ -628,29 +778,63 @@ function vistaEditor() {
     const inp = panel.querySelector(".fila input");
     if (inp && panel.isConnected) { inp.focus(); inp.select(); }
   }
+
+  // Título y explicación
+  const inpTitulo = el("input", { type: "text", maxlength: "120", value: editor.titulo, placeholder: "Ej.: Organización por departamentos" });
+  const inpExpl = el("textarea", { maxlength: "4000", placeholder: "¿Qué cambias y por qué? ¿Qué problema resuelve?" });
+  inpExpl.value = editor.explicacion;
+  inpTitulo.addEventListener("input", () => { editor.titulo = inpTitulo.value; editorSucio = true; respaldarEditor(); });
+  inpExpl.addEventListener("input", () => { editor.explicacion = inpExpl.value; editorSucio = true; respaldarEditor(); });
+
+  async function guardar(publicarTambien) {
+    const titulo = editor.titulo.trim();
+    if (!titulo) { aviso("Ponle un título a tu propuesta", true); inpTitulo.focus(); return; }
+    if (publicarTambien && !arbol.length) { aviso("Añade al menos una carpeta antes de publicar", true); return; }
+    if (editor.publicada && !confirm("Esta propuesta está publicada. Al guardar, todos verán los cambios y aparecerá como «Editada». ¿Continuar?")) return;
+    const datos = { titulo, explicacion: editor.explicacion.trim(), estructura: arbol };
+    try {
+      let id = editor.id;
+      if (id) ok(await sb.from("propuestas").update(datos).eq("id", id));
+      else id = ok(await sb.from("propuestas").insert({ ...datos, basada_en: editor.basada_en }).select("id").single()).id;
+      if (publicarTambien) ok(await sb.from("propuestas").update({ publicada: true }).eq("id", id));
+      const msg = publicarTambien ? "¡Propuesta publicada!" : editor.publicada ? "Cambios guardados" : "Borrador guardado";
+      editorSucio = false;
+      localStorage.removeItem("dc_editor");
+      editor = null;
+      aviso(msg);
+      location.hash = publicarTambien ? "#/p/" + id : "#/mis";
+    } catch (e) { fallo(e); }
+  }
+
   pintar();
 
+  const tituloVista = editor.id ? (editor.publicada ? "Editar propuesta publicada" : "Editar borrador") : "Nueva propuesta";
   app.replaceChildren(
-    el("p", {}, el("a", { href: "#/", text: "← Todas las propuestas" })),
-    el("h1", { text: "Mi propuesta" }),
+    el("p", {}, el("a", { href: "#/mis", text: "← Mis propuestas" })),
+    el("h1", { text: tituloVista }),
     el("p", { class: "meta" },
-      borrador.basada_titulo ? ["Partes de «", el("a", { href: "#/p/" + borrador.basada_en, text: borrador.basada_titulo }), "». "] : "Empiezas desde cero. ",
-      "Tu borrador se guarda en este navegador hasta que lo publiques."),
+      editor.basada_titulo ? ["Partes de «", el("a", { href: "#/p/" + editor.basada_en, text: editor.basada_titulo }), "». "] : editor.basada_en ? "" : "",
+      editor.publicada ? "Los cambios se verán en cuanto guardes." : "Mientras sea un borrador solo lo ves tú."),
+    el("div", { class: "campos" },
+      el("label", { text: "Título" }), inpTitulo,
+      el("label", { text: "Explicación" }), inpExpl),
     el("div", { class: "barra" },
       el("button", { onclick: () => nuevaCarpeta(arbol, null) }, "＋ Carpeta principal"),
       el("button", { onclick: () => { cerradasEditor.clear(); pintar(); } }, "Desplegar todo"),
       el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradasEditor.add(i)); pintar(); } }, "Plegar todo"),
       contador,
       el("span", { class: "derecha" },
-        el("button", { onclick: () => {
-          if (!confirm("¿Descartar este borrador? Se perderán los cambios.")) return;
-          borrador = null; guardarBorrador(); location.hash = "#/";
-        } }, "Descartar"),
-        " ",
-        el("button", { class: "principal", onclick: abrirGuardar }, "Guardar y publicar…"))),
+        editor.publicada
+          ? el("button", { class: "principal", onclick: () => guardar(false) }, "Guardar cambios")
+          : [el("button", { onclick: () => guardar(false) }, "Guardar borrador"), " ",
+             el("button", { class: "principal", onclick: () => guardar(true) }, "Guardar y publicar")])),
     panel,
     el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar." }));
 }
+
+const cerradasEditor = new Set();
+let editandoId = null;
+let arrastrandoId = null;
 
 function editarDescripcion(c, alCambiar) {
   const dlg = $("#dlgDesc");
@@ -667,45 +851,29 @@ function editarDescripcion(c, alCambiar) {
 $("#formDesc").addEventListener("submit", (ev) => { ev.preventDefault(); $("#dlgDesc").close("ok"); });
 $("#btnCancelarDesc").addEventListener("click", () => $("#dlgDesc").close());
 
-// ===== Guardar propuesta =====
-function abrirGuardar() {
-  if (!borrador.arbol.length) { aviso("Añade al menos una carpeta antes de guardar", true); return; }
-  $("#inpTitulo").value = borrador.titulo || "";
-  $("#inpExplicacion").value = borrador.explicacion || "";
-  $("#btnConfirmarGuardar").disabled = false;
-  $("#dlgGuardar").showModal();
-}
-$("#btnCancelarGuardar").addEventListener("click", () => {
-  borrador.titulo = $("#inpTitulo").value; borrador.explicacion = $("#inpExplicacion").value; guardarBorrador();
-  $("#dlgGuardar").close();
-});
-$("#formGuardar").addEventListener("submit", async (ev) => {
-  ev.preventDefault();
-  const titulo = $("#inpTitulo").value.trim();
-  if (!titulo) return;
-  const btn = $("#btnConfirmarGuardar");
-  btn.disabled = true;
-  try {
-    const p = await db.crear({
-      titulo,
-      explicacion: $("#inpExplicacion").value.trim(),
-      autor: nombre,
-      basada_en: borrador.basada_en,
-      estructura: borrador.arbol,
-    });
-    $("#dlgGuardar").close();
-    borrador = null; guardarBorrador();
-    aviso("¡Propuesta publicada!");
-    location.hash = "#/p/" + p.id;
-  } catch (e) {
-    btn.disabled = false;
-    errorConexion(e);
-  }
-});
-
 // ===== Arranque =====
-pintarUsuario();
-enrutar();
+async function arrancar() {
+  const { data } = await sb.auth.getSession();
+  sesion = data.session;
+  // Tras entrar con el enlace del correo, limpiamos la dirección
+  if (/access_token|error_description/.test(location.hash)) {
+    const err = new URLSearchParams(location.hash.slice(1)).get("error_description");
+    if (err) aviso("El enlace no es válido o ha caducado. Pide uno nuevo.", true);
+    history.replaceState(null, "", location.pathname + "#/");
+  }
+  try { await cargarPerfil(); } catch (e) { fallo(e); }
+  enrutar();
+
+  sb.auth.onAuthStateChange(async (evento, s) => {
+    const antes = sesion && sesion.user.id;
+    sesion = s;
+    if (evento === "SIGNED_OUT") { perfil = null; editor = null; editorSucio = false; localStorage.removeItem("dc_editor"); location.hash = "#/"; enrutar(); return; }
+    if (evento === "SIGNED_IN" && (s && s.user.id) !== antes) {
+      setTimeout(async () => { try { await cargarPerfil(); } catch (e) { fallo(e); } enrutar(); }, 0);
+    }
+  });
+}
+arrancar();
 </script>
 </body>
 </html>
