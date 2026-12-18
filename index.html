@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diseñador de Carpetas</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📁</text></svg>">
+<style>
+  :root {
+    --fondo: #f6f5f2;
+    --papel: #ffffff;
+    --tinta: #1f2328;
+    --suave: #6a6f76;
+    --borde: #e1ded8;
+    --acento: #2f6f62;
+    --acento-claro: #e3efeb;
+    --peligro: #b3261e;
+    --radio: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--fondo); color: var(--tinta);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  header {
+    background: var(--papel); border-bottom: 1px solid var(--borde);
+    padding: 12px 20px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  header .marca { font-weight: 700; font-size: 18px; color: var(--tinta); text-decoration: none; }
+  header .sub { color: var(--suave); font-size: 13px; }
+  header .usuario { margin-left: auto; font-size: 14px; color: var(--suave); }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 18px; margin: 24px 0 8px; }
+  a { color: var(--acento); }
+  button, .boton {
+    font: inherit; border: 1px solid var(--borde); background: var(--papel); color: var(--tinta);
+    border-radius: 8px; padding: 7px 14px; cursor: pointer; text-decoration: none; display: inline-flex;
+    align-items: center; gap: 6px;
+  }
+  button:hover, .boton:hover { border-color: #c8c4bc; background: #fbfaf8; }
+  button.principal { background: var(--acento); border-color: var(--acento); color: #fff; }
+  button.principal:hover { background: #275e53; }
+  button.enlace { border: none; background: none; padding: 0; color: var(--acento); text-decoration: underline; }
+  button:disabled { opacity: .5; cursor: default; }
+  .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+  .barra .derecha { margin-left: auto; }
+  select, input[type=text], textarea {
+    font: inherit; border: 1px solid var(--borde); border-radius: 8px; padding: 7px 10px; background: var(--papel); color: var(--tinta);
+  }
+  textarea { width: 100%; min-height: 110px; resize: vertical; }
+  input[type=text] { width: 100%; }
+  .tarjeta {
+    background: var(--papel); border: 1px solid var(--borde); border-radius: var(--radio);
+    padding: 16px; margin-bottom: 12px; display: flex; gap: 16px;
+  }
+  .tarjeta .cuerpo { flex: 1; min-width: 0; }
+  .tarjeta h3 { margin: 0 0 2px; font-size: 17px; }
+  .tarjeta h3 a { color: var(--tinta); text-decoration: none; }
+  .tarjeta h3 a:hover { text-decoration: underline; }
+  .meta { color: var(--suave); font-size: 13px; }
+  .explicacion { white-space: pre-wrap; margin-top: 8px; }
+  .tarjeta .explicacion { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .voto {
+    flex-direction: column; min-width: 64px; justify-content: center; padding: 8px; gap: 0; line-height: 1.2;
+  }
+  .voto .num { font-weight: 700; font-size: 18px; }
+  .voto .txt { font-size: 12px; color: var(--suave); }
+  .voto.votado { background: var(--acento-claro); border-color: var(--acento); }
+  .voto.votado .txt { color: var(--acento); }
+  .vacio { text-align: center; color: var(--suave); padding: 40px 0; }
+  .panel { background: var(--papel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 12px 8px; }
+
+  /* Árbol */
+  ul.arbol { list-style: none; margin: 0; padding: 0 0 0 22px; }
+  .panel > ul.arbol { padding-left: 0; }
+  .fila {
+    display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 6px;
+    border: 2px solid transparent; min-height: 34px;
+  }
+  .fila:hover { background: #f3f1ed; }
+  .fila .caret { width: 20px; height: 20px; border: none; background: none; padding: 0; justify-content: center; color: var(--suave); font-size: 11px; flex: none; }
+  .fila .caret.oculto { visibility: hidden; }
+  .fila .icono { flex: none; }
+  .fila .nombre { font-weight: 500; cursor: text; overflow-wrap: anywhere; }
+  .fila .desc { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
+  .fila input { padding: 2px 6px; width: auto; min-width: 200px; flex: 1; }
+  .fila .acciones { display: flex; gap: 2px; opacity: 0; flex: none; margin-left: auto; }
+  .fila:hover .acciones, .fila:focus-within .acciones { opacity: 1; }
+  @media (hover: none) { .fila .acciones { opacity: 1; } }
+  .acciones button { padding: 2px 7px; font-size: 13px; border-color: transparent; background: none; color: var(--suave); }
+  .acciones button:hover { border-color: var(--borde); background: var(--papel); color: var(--tinta); }
+  .acciones button.borrar:hover { color: var(--peligro); }
+  .fila.arrastrando { opacity: .4; }
+  .fila.drop-dentro { border-color: var(--acento); background: var(--acento-claro); }
+  .fila.drop-antes { border-top-color: var(--acento); border-radius: 0; }
+  .fila.drop-despues { border-bottom-color: var(--acento); border-radius: 0; }
+  .zona-raiz { margin: 8px 6px 0; padding: 8px; border: 2px dashed var(--borde); border-radius: 8px; color: var(--suave); font-size: 13px; text-align: center; }
+  .zona-raiz.activa { border-color: var(--acento); background: var(--acento-claro); color: var(--acento); }
+  .ayuda { color: var(--suave); font-size: 13px; margin: 8px 0 0; }
+
+  dialog { border: 1px solid var(--borde); border-radius: 14px; padding: 24px; width: min(520px, 92vw); }
+  dialog::backdrop { background: rgba(30,30,30,.35); }
+  dialog h2 { margin-top: 0; }
+  dialog label { display: block; font-weight: 600; margin: 12px 0 4px; }
+  dialog .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+  #aviso {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--tinta); color: #fff;
+    padding: 10px 18px; border-radius: 8px; font-size: 14px; display: none; max-width: 90vw; z-index: 10;
+  }
+  #aviso.error { background: var(--peligro); }
+  .cargando { color: var(--suave); padding: 30px 0; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <a class="marca" href="#/">📁 Diseñador de Carpetas</a>
+  <span class="sub">Propón y vota cómo organizamos nuestros archivos</span>
+  <span class="usuario" id="usuario"></span>
+</header>
+<main id="app"><p class="cargando">Cargando…</p></main>
+<div id="aviso"></div>
+
+<dialog id="dlgNombre">
+  <form method="dialog" id="formNombre">
+    <h2>¡Hola! ¿Cómo te llamas?</h2>
+    <p class="meta">Tu nombre aparecerá en tus propuestas y votos. Pon nombre y apellido, o nombre y hotel, para que te reconozcan.</p>
+    <input type="text" id="inpNombre" maxlength="60" required autocomplete="name" placeholder="Ej.: Laura Gómez, recepción Sweet Centro">
+    <div class="botones"><button class="principal" type="submit">Entrar</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlgGuardar">
+  <form method="dialog" id="formGuardar">
+    <h2>Guardar propuesta</h2>
+    <label for="inpTitulo">Título</label>
+    <input type="text" id="inpTitulo" maxlength="120" required placeholder="Ej.: Organización por departamentos">
+    <label for="inpExplicacion">Explicación</label>
+    <textarea id="inpExplicacion" maxlength="4000" placeholder="¿Qué cambias y por qué? ¿Qué problema resuelve?"></textarea>
+    <p class="ayuda">Una vez guardada no se puede modificar, pero siempre puedes crear otra versión a partir de ella.</p>
+    <div class="botones">
+      <button type="button" id="btnCancelarGuardar">Cancelar</button>
+      <button class="principal" type="submit" id="btnConfirmarGuardar">Guardar y publicar</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgDesc">
+  <form method="dialog" id="formDesc">
+    <h2>Descripción de la carpeta</h2>
+    <p class="meta" id="descCarpeta"></p>
+    <textarea id="inpDesc" maxlength="300" placeholder="Ej.: Facturas de proveedores, organizadas por año"></textarea>
+    <div class="botones">
+      <button type="button" id="btnCancelarDesc">Cancelar</button>
+      <button class="principal" type="submit">Aceptar</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+// ===== Configuración de Supabase (la clave publishable es pública, no es un secreto) =====
+const SUPABASE_URL = "https://bcmvxtqxfrfynanswjkp.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Qz5fDbxcbmAO01nVnheFlg_80RDzICq";
+
+// ===== Utilidades =====
+const $ = (sel) => document.querySelector(sel);
+const app = $("#app");
+
+function el(tag, attrs = {}, ...hijos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v === true ? "" : v);
+  }
+  for (const h of hijos.flat()) if (h != null && h !== false) e.append(h instanceof Node ? h : document.createTextNode(h));
+  return e;
+}
+
+let avisoTimer;
+function aviso(msg, error = false) {
+  const a = $("#aviso");
+  a.textContent = msg;
+  a.className = error ? "error" : "";
+  a.style.display = "block";
+  clearTimeout(avisoTimer);
+  avisoTimer = setTimeout(() => (a.style.display = "none"), error ? 6000 : 3000);
+}
+
+function nuevoId() {
+  return (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+}
+
+function fecha(iso) {
+  return new Date(iso).toLocaleString("es-ES", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+function contarCarpetas(lista) {
+  return lista.reduce((n, c) => n + 1 + contarCarpetas(c.hijos || []), 0);
+}
+
+// Normaliza una estructura que viene de la base de datos
+function normalizar(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.map((c) => ({
+    id: c.id || nuevoId(),
+    nombre: String(c.nombre || "Sin nombre").slice(0, 120),
+    descripcion: String(c.descripcion || "").slice(0, 300),
+    hijos: normalizar(c.hijos),
+  }));
+}
+
+// Copia profunda con ids nuevos (para versiones nuevas)
+function clonar(lista) {
+  return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, hijos: clonar(c.hijos) }));
+}
+
+// ===== API de Supabase (REST) =====
+async function api(ruta, opciones = {}) {
+  const resp = await fetch(`${SUPABASE_URL}/rest/v1/${ruta}`, {
+    ...opciones,
+    headers: { apikey: SUPABASE_KEY, "Content-Type": "application/json", ...(opciones.headers || {}) },
+  });
+  if (!resp.ok) {
+    let detalle = "";
+    try { const j = await resp.json(); detalle = j.message || JSON.stringify(j); } catch {}
+    const err = new Error(detalle || resp.statusText);
+    err.status = resp.status;
+    throw err;
+  }
+  if (resp.status === 204) return null;
+  const txt = await resp.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+const db = {
+  listar: () => api("propuestas?select=id,titulo,explicacion,autor,basada_en,creada_en&order=creada_en.desc"),
+  votos: () => api("votos?select=propuesta_id,votante"),
+  obtener: async (id) => {
+    const r = await api(`propuestas?id=eq.${encodeURIComponent(id)}&select=*`);
+    return r && r[0];
+  },
+  crear: async (datos) => {
+    const r = await api("propuestas", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(datos) });
+    return r[0];
+  },
+  votar: (propuesta_id, votante) => api("votos", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ propuesta_id, votante }) }),
+  quitarVoto: (propuesta_id, votante) =>
+    api(`votos?propuesta_id=eq.${encodeURIComponent(propuesta_id)}&votante=eq.${encodeURIComponent(votante)}`, { method: "DELETE" }),
+};
+
+function errorConexion(e) {
+  console.error(e);
+  aviso("No se pudo conectar con la base de datos: " + e.message, true);
+}
+
+// ===== Nombre del usuario =====
+let nombre = localStorage.getItem("dc_nombre") || "";
+
+function pintarUsuario() {
+  const u = $("#usuario");
+  u.textContent = "";
+  if (nombre) u.append("Hola, ", el("strong", { text: nombre }), " · ", el("button", { class: "enlace", onclick: pedirNombre }, "cambiar"));
+}
+
+function pedirNombre() {
+  const dlg = $("#dlgNombre");
+  $("#inpNombre").value = nombre;
+  dlg.showModal();
+}
+$("#dlgNombre").addEventListener("cancel", (ev) => { if (!nombre) ev.preventDefault(); });
+$("#formNombre").addEventListener("submit", () => {
+  const v = $("#inpNombre").value.trim().replace(/\s+/g, " ");
+  if (!v) return;
+  nombre = v;
+  localStorage.setItem("dc_nombre", nombre);
+  pintarUsuario();
+  enrutar();
+});
+
+// ===== Borrador del editor (se guarda en el navegador) =====
+let borrador = null; // { arbol, basada_en, basada_titulo, modificado }
+try { borrador = JSON.parse(localStorage.getItem("dc_borrador") || "null"); } catch { borrador = null; }
+if (borrador) borrador.arbol = normalizar(borrador.arbol);
+
+function guardarBorrador() {
+  if (borrador) localStorage.setItem("dc_borrador", JSON.stringify(borrador));
+  else localStorage.removeItem("dc_borrador");
+}
+
+function empezarBorrador(arbol, basada) {
+  if (borrador && borrador.modificado && !confirm("Tienes un borrador sin guardar. ¿Descartarlo y empezar uno nuevo?")) {
+    location.hash = "#/editor";
+    return;
+  }
+  borrador = { arbol: clonar(arbol), basada_en: basada ? basada.id : null, basada_titulo: basada ? basada.titulo : null, modificado: false };
+  guardarBorrador();
+  location.hash = "#/editor";
+}
+
+window.addEventListener("beforeunload", (ev) => {
+  // El borrador está a salvo en el navegador, pero avisamos por si cierran sin querer.
+  if (location.hash === "#/editor" && borrador && borrador.modificado) { ev.preventDefault(); ev.returnValue = ""; }
+});
+
+// ===== Enrutado =====
+function enrutar() {
+  if (!nombre) { pedirNombre(); return; }
+  const h = location.hash || "#/";
+  if (h.startsWith("#/p/")) vistaPropuesta(decodeURIComponent(h.slice(4)));
+  else if (h === "#/editor") vistaEditor();
+  else vistaLista();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", enrutar);
+
+// ===== Votos =====
+function botonVoto(p, votos, alCambiar) {
+  const lista = votos.filter((v) => v.propuesta_id === p.id);
+  const votado = lista.some((v) => v.votante === nombre);
+  const b = el("button", {
+    class: "voto" + (votado ? " votado" : ""),
+    title: lista.length ? "Votos de: " + lista.map((v) => v.votante).join(", ") : "Nadie ha votado todavía",
+  }, el("span", { class: "num", text: String(lista.length) }), el("span", { class: "txt", text: votado ? "votada ✓" : "votar" }));
+  b.addEventListener("click", async () => {
+    b.disabled = true;
+    try {
+      if (votado) await db.quitarVoto(p.id, nombre);
+      else await db.votar(p.id, nombre);
+      aviso(votado ? "Voto retirado" : "¡Voto registrado!");
+      alCambiar();
+    } catch (e) {
+      if (e.status === 409) { aviso("Ya habías votado esta propuesta"); alCambiar(); }
+      else { errorConexion(e); b.disabled = false; }
+    }
+  });
+  return b;
+}
+
+// ===== Vista: lista de propuestas =====
+let orden = localStorage.getItem("dc_orden") || "votos";
+
+async function vistaLista() {
+  app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuestas…" }));
+  let propuestas, votos;
+  try { [propuestas, votos] = await Promise.all([db.listar(), db.votos()]); }
+  catch (e) { errorConexion(e); app.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las propuestas. Recarga la página en un momento." })); return; }
+  if ((location.hash || "#/") !== "#/" && location.hash !== "") return;
+
+  const cuenta = (id) => votos.filter((v) => v.propuesta_id === id).length;
+  const porId = Object.fromEntries(propuestas.map((p) => [p.id, p]));
+  const ordenadas = [...propuestas].sort((a, b) =>
+    orden === "votos" ? cuenta(b.id) - cuenta(a.id) || b.creada_en.localeCompare(a.creada_en) : b.creada_en.localeCompare(a.creada_en));
+
+  const selOrden = el("select", { "aria-label": "Ordenar" },
+    el("option", { value: "votos", text: "Más votadas primero" }),
+    el("option", { value: "recientes", text: "Más recientes primero" }));
+  selOrden.value = orden;
+  selOrden.addEventListener("change", () => { orden = selOrden.value; localStorage.setItem("dc_orden", orden); vistaLista(); });
+
+  const barra = el("div", { class: "barra" },
+    el("button", { class: "principal", onclick: () => empezarBorrador([], null) }, "＋ Nueva propuesta desde cero"),
+    borrador ? el("button", { onclick: () => (location.hash = "#/editor") }, "✎ Continuar mi borrador") : null,
+    el("span", { class: "derecha" }, selOrden));
+
+  const tarjetas = ordenadas.map((p) => {
+    const base = p.basada_en && porId[p.basada_en];
+    return el("div", { class: "tarjeta" },
+      botonVoto(p, votos, vistaLista),
+      el("div", { class: "cuerpo" },
+        el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo })),
+        el("div", { class: "meta" },
+          "Por ", el("strong", { text: p.autor }), " · " + fecha(p.creada_en),
+          base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
+        p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
+        el("div", { class: "barra", style: "margin-bottom:0" },
+          el("a", { class: "boton", href: "#/p/" + p.id }, "Ver carpetas"))));
+  });
+
+  app.replaceChildren(
+    el("h1", { text: "Propuestas" }),
+    el("p", { class: "meta", text: "Mira las propuestas, vota las que te convenzan y crea tu propia versión a partir de cualquiera de ellas." }),
+    barra,
+    ...(tarjetas.length ? tarjetas : [el("p", { class: "vacio", text: "Todavía no hay propuestas. ¡Crea la primera!" })]));
+}
+
+// ===== Vista: árbol de solo lectura =====
+function arbolLectura(lista, cerradas) {
+  const ul = el("ul", { class: "arbol" });
+  for (const c of lista) {
+    const tieneHijos = c.hijos.length > 0;
+    const abierta = !cerradas.has(c.id);
+    const li = el("li");
+    const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), "aria-label": abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶" });
+    li.append(el("div", { class: "fila" }, caret, el("span", { class: "icono", text: abierta && tieneHijos ? "📂" : "📁" }),
+      el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
+      c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : null));
+    if (tieneHijos && abierta) li.append(arbolLectura(c.hijos, cerradas));
+    caret.addEventListener("click", () => {
+      if (abierta) cerradas.add(c.id); else cerradas.delete(c.id);
+      li.replaceWith(arbolLectura([c], cerradas).firstChild);
+    });
+    ul.append(li);
+  }
+  return ul;
+}
+
+function arbolComoTexto(lista, prefijo = "") {
+  return lista.map((c, i) => {
+    const ultimo = i === lista.length - 1;
+    const linea = prefijo + (ultimo ? "└── " : "├── ") + c.nombre + (c.descripcion ? "  (" + c.descripcion + ")" : "");
+    return [linea, ...(c.hijos.length ? [arbolComoTexto(c.hijos, prefijo + (ultimo ? "    " : "│   "))] : [])].join("\n");
+  }).join("\n");
+}
+
+function todosLosIds(lista, out = []) {
+  for (const c of lista) { out.push(c.id); todosLosIds(c.hijos, out); }
+  return out;
+}
+
+// ===== Vista: una propuesta =====
+async function vistaPropuesta(id) {
+  app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
+  let p, votos, base = null;
+  try {
+    [p, votos] = await Promise.all([db.obtener(id), db.votos()]);
+    if (p && p.basada_en) base = await db.obtener(p.basada_en);
+  } catch (e) { errorConexion(e); return; }
+  if (location.hash !== "#/p/" + id) return;
+  if (!p) { app.replaceChildren(el("p", { class: "vacio" }, "Esta propuesta no existe. ", el("a", { href: "#/", text: "Volver a la lista" }))); return; }
+
+  const arbol = normalizar(p.estructura);
+  const cerradas = new Set();
+  const panel = el("div", { class: "panel" });
+  const pintarArbol = () => panel.replaceChildren(arbol.length ? arbolLectura(arbol, cerradas) : el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." }));
+  pintarArbol();
+
+  app.replaceChildren(
+    el("p", {}, el("a", { href: "#/", text: "← Todas las propuestas" })),
+    el("div", { class: "tarjeta" },
+      botonVoto(p, votos, () => vistaPropuesta(id)),
+      el("div", { class: "cuerpo" },
+        el("h1", { text: p.titulo }),
+        el("div", { class: "meta" }, "Por ", el("strong", { text: p.autor }), " · " + fecha(p.creada_en) + " · " + contarCarpetas(arbol) + " carpetas",
+          base ? [" · basada en ", el("a", { href: "#/p/" + base.id, text: base.titulo })] : null),
+        p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null)),
+    el("div", { class: "barra" },
+      el("button", { class: "principal", onclick: () => empezarBorrador(arbol, p) }, "✎ Crear mi versión a partir de esta"),
+      el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
+      el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"),
+      el("button", { class: "derecha", onclick: async () => {
+        try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
+        catch { aviso("No se pudo copiar", true); }
+      } }, "Copiar como texto")),
+    panel);
+}
+
+// ===== Operaciones sobre el árbol del editor =====
+function buscar(lista, id, padre = null) {
+  for (let i = 0; i < lista.length; i++) {
+    if (lista[i].id === id) return { lista, i, nodo: lista[i], padre };
+    const r = buscar(lista[i].hijos, id, lista[i]);
+    if (r) return r;
+  }
+  return null;
+}
+function contiene(nodo, id) { return nodo.hijos.some((h) => h.id === id || contiene(h, id)); }
+
+const ops = {
+  mover(arbol, idOrigen, idDestino, pos) { // pos: "antes" | "despues" | "dentro" | "raiz"
+    if (idOrigen === idDestino) return false;
+    const o = buscar(arbol, idOrigen);
+    if (!o) return false;
+    if (idDestino && contiene(o.nodo, idDestino)) { aviso("No puedes meter una carpeta dentro de sí misma", true); return false; }
+    o.lista.splice(o.i, 1);
+    if (pos === "raiz") { arbol.push(o.nodo); return true; }
+    const d = buscar(arbol, idDestino);
+    if (pos === "dentro") d.nodo.hijos.push(o.nodo);
+    else d.lista.splice(pos === "antes" ? d.i : d.i + 1, 0, o.nodo);
+    return true;
+  },
+  subir(arbol, id) { const r = buscar(arbol, id); if (r.i === 0) return false; [r.lista[r.i - 1], r.lista[r.i]] = [r.lista[r.i], r.lista[r.i - 1]]; return true; },
+  bajar(arbol, id) { const r = buscar(arbol, id); if (r.i === r.lista.length - 1) return false; [r.lista[r.i + 1], r.lista[r.i]] = [r.lista[r.i], r.lista[r.i + 1]]; return true; },
+  sacar(arbol, id) {
+    const r = buscar(arbol, id);
+    if (!r.padre) return false;
+    const p = buscar(arbol, r.padre.id);
+    r.lista.splice(r.i, 1);
+    p.lista.splice(p.i + 1, 0, r.nodo);
+    return true;
+  },
+  meter(arbol, id) {
+    const r = buscar(arbol, id);
+    if (r.i === 0) return false;
+    const anterior = r.lista[r.i - 1];
+    r.lista.splice(r.i, 1);
+    anterior.hijos.push(r.nodo);
+    return anterior.id;
+  },
+};
+
+// ===== Vista: editor =====
+const cerradasEditor = new Set();
+let editandoId = null;     // carpeta cuyo nombre se está editando
+let arrastrandoId = null;
+
+function vistaEditor() {
+  if (!borrador) { location.hash = "#/"; return; }
+  const arbol = borrador.arbol;
+
+  const cambio = () => { borrador.modificado = true; guardarBorrador(); pintar(); };
+
+  const panel = el("div", { class: "panel" });
+  const contador = el("span", { class: "meta" });
+
+  function nuevaCarpeta(lista, padreId) {
+    const c = { id: nuevoId(), nombre: "Nueva carpeta", descripcion: "", hijos: [] };
+    lista.push(c);
+    if (padreId) cerradasEditor.delete(padreId);
+    editandoId = c.id;
+    cambio();
+  }
+
+  function fila(c, info) {
+    const tieneHijos = c.hijos.length > 0;
+    const abierta = !cerradasEditor.has(c.id);
+    const f = el("div", { class: "fila", draggable: editandoId === c.id ? null : "true" });
+    f.dataset.id = c.id;
+
+    const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), title: abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶",
+      onclick: () => { abierta ? cerradasEditor.add(c.id) : cerradasEditor.delete(c.id); pintar(); } });
+    f.append(caret, el("span", { class: "icono", text: abierta && tieneHijos ? "📂" : "📁" }));
+
+    if (editandoId === c.id) {
+      const inp = el("input", { type: "text", maxlength: "120", value: c.nombre, "aria-label": "Nombre de la carpeta" });
+      let hecho = false;
+      const terminar = (guardar) => {
+        if (hecho) return; hecho = true;
+        const v = inp.value.trim();
+        if (guardar && v && v !== c.nombre) c.nombre = v;
+        editandoId = null;
+        guardar ? cambio() : pintar();
+      };
+      inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") terminar(true); if (ev.key === "Escape") terminar(false); });
+      inp.addEventListener("blur", () => terminar(true));
+      f.append(inp);
+      setTimeout(() => { if (inp.isConnected && document.activeElement !== inp) { inp.focus(); inp.select(); } }, 0);
+    } else {
+      f.append(el("span", { class: "nombre", title: "Haz clic para renombrar", text: c.nombre, onclick: () => { editandoId = c.id; pintar(); } }));
+      f.append(c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }));
+    }
+
+    const accion = (texto, titulo, fn, cls) => el("button", { type: "button", title: titulo, "aria-label": titulo, class: cls, text: texto, onclick: fn });
+    f.append(el("div", { class: "acciones" },
+      accion("＋", "Nueva subcarpeta dentro", () => nuevaCarpeta(c.hijos, c.id)),
+      accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
+      accion("ℹ", "Descripción", () => editarDescripcion(c, cambio)),
+      accion("↑", "Subir", () => ops.subir(arbol, c.id) && cambio()),
+      accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && cambio()),
+      accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && cambio()),
+      accion("→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); cambio(); } }),
+      accion("🗑", "Eliminar", () => {
+        const n = contarCarpetas(c.hijos);
+        if (!confirm(n ? `¿Eliminar "${c.nombre}" y sus ${n} subcarpetas?` : `¿Eliminar "${c.nombre}"?`)) return;
+        info.lista.splice(info.lista.indexOf(c), 1);
+        cambio();
+      }, "borrar")));
+
+    // Arrastrar y soltar
+    f.addEventListener("dragstart", (ev) => {
+      arrastrandoId = c.id;
+      ev.dataTransfer.effectAllowed = "move";
+      ev.dataTransfer.setData("text/plain", c.id);
+      setTimeout(() => f.classList.add("arrastrando"), 0);
+    });
+    f.addEventListener("dragend", () => { arrastrandoId = null; pintar(); });
+    const posicion = (ev) => {
+      const r = f.getBoundingClientRect();
+      const y = (ev.clientY - r.top) / r.height;
+      return y < 0.25 ? "antes" : y > 0.75 ? "despues" : "dentro";
+    };
+    f.addEventListener("dragover", (ev) => {
+      if (!arrastrandoId || arrastrandoId === c.id) return;
+      ev.preventDefault();
+      const pos = posicion(ev);
+      f.classList.remove("drop-antes", "drop-despues", "drop-dentro");
+      f.classList.add("drop-" + pos);
+    });
+    f.addEventListener("dragleave", () => f.classList.remove("drop-antes", "drop-despues", "drop-dentro"));
+    f.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      if (!arrastrandoId) return;
+      const pos = posicion(ev);
+      if (ops.mover(arbol, arrastrandoId, c.id, pos)) {
+        if (pos === "dentro") cerradasEditor.delete(c.id);
+        arrastrandoId = null;
+        cambio();
+      }
+    });
+    return f;
+  }
+
+  function lista(nodos) {
+    const ul = el("ul", { class: "arbol" });
+    for (const c of nodos) {
+      const li = el("li", {}, fila(c, { lista: nodos }));
+      if (c.hijos.length && !cerradasEditor.has(c.id)) li.append(lista(c.hijos));
+      ul.append(li);
+    }
+    return ul;
+  }
+
+  const zonaRaiz = el("div", { class: "zona-raiz", text: "Suelta aquí para llevar la carpeta al nivel principal" });
+  zonaRaiz.addEventListener("dragover", (ev) => { if (arrastrandoId) { ev.preventDefault(); zonaRaiz.classList.add("activa"); } });
+  zonaRaiz.addEventListener("dragleave", () => zonaRaiz.classList.remove("activa"));
+  zonaRaiz.addEventListener("drop", (ev) => {
+    ev.preventDefault();
+    if (arrastrandoId && ops.mover(arbol, arrastrandoId, null, "raiz")) { arrastrandoId = null; cambio(); }
+  });
+
+  function pintar() {
+    contador.textContent = contarCarpetas(arbol) + " carpetas";
+    panel.replaceChildren(
+      arbol.length ? lista(arbol) : el("p", { class: "vacio", text: "Aún no hay carpetas. Pulsa «＋ Carpeta principal» para empezar." }),
+      arbol.length ? zonaRaiz : null);
+    const inp = panel.querySelector(".fila input");
+    if (inp && panel.isConnected) { inp.focus(); inp.select(); }
+  }
+  pintar();
+
+  app.replaceChildren(
+    el("p", {}, el("a", { href: "#/", text: "← Todas las propuestas" })),
+    el("h1", { text: "Mi propuesta" }),
+    el("p", { class: "meta" },
+      borrador.basada_titulo ? ["Partes de «", el("a", { href: "#/p/" + borrador.basada_en, text: borrador.basada_titulo }), "». "] : "Empiezas desde cero. ",
+      "Tu borrador se guarda en este navegador hasta que lo publiques."),
+    el("div", { class: "barra" },
+      el("button", { onclick: () => nuevaCarpeta(arbol, null) }, "＋ Carpeta principal"),
+      el("button", { onclick: () => { cerradasEditor.clear(); pintar(); } }, "Desplegar todo"),
+      el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradasEditor.add(i)); pintar(); } }, "Plegar todo"),
+      contador,
+      el("span", { class: "derecha" },
+        el("button", { onclick: () => {
+          if (!confirm("¿Descartar este borrador? Se perderán los cambios.")) return;
+          borrador = null; guardarBorrador(); location.hash = "#/";
+        } }, "Descartar"),
+        " ",
+        el("button", { class: "principal", onclick: abrirGuardar }, "Guardar y publicar…"))),
+    panel,
+    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar." }));
+}
+
+function editarDescripcion(c, alCambiar) {
+  const dlg = $("#dlgDesc");
+  $("#descCarpeta").textContent = "Carpeta: " + c.nombre;
+  $("#inpDesc").value = c.descripcion;
+  dlg.returnValue = "";
+  dlg.onclose = () => {
+    if (dlg.returnValue !== "ok") return;
+    c.descripcion = $("#inpDesc").value.trim();
+    alCambiar();
+  };
+  dlg.showModal();
+}
+$("#formDesc").addEventListener("submit", (ev) => { ev.preventDefault(); $("#dlgDesc").close("ok"); });
+$("#btnCancelarDesc").addEventListener("click", () => $("#dlgDesc").close());
+
+// ===== Guardar propuesta =====
+function abrirGuardar() {
+  if (!borrador.arbol.length) { aviso("Añade al menos una carpeta antes de guardar", true); return; }
+  $("#inpTitulo").value = borrador.titulo || "";
+  $("#inpExplicacion").value = borrador.explicacion || "";
+  $("#btnConfirmarGuardar").disabled = false;
+  $("#dlgGuardar").showModal();
+}
+$("#btnCancelarGuardar").addEventListener("click", () => {
+  borrador.titulo = $("#inpTitulo").value; borrador.explicacion = $("#inpExplicacion").value; guardarBorrador();
+  $("#dlgGuardar").close();
+});
+$("#formGuardar").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  const titulo = $("#inpTitulo").value.trim();
+  if (!titulo) return;
+  const btn = $("#btnConfirmarGuardar");
+  btn.disabled = true;
+  try {
+    const p = await db.crear({
+      titulo,
+      explicacion: $("#inpExplicacion").value.trim(),
+      autor: nombre,
+      basada_en: borrador.basada_en,
+      estructura: borrador.arbol,
+    });
+    $("#dlgGuardar").close();
+    borrador = null; guardarBorrador();
+    aviso("¡Propuesta publicada!");
+    location.hash = "#/p/" + p.id;
+  } catch (e) {
+    btn.disabled = false;
+    errorConexion(e);
+  }
+});
+
+// ===== Arranque =====
+pintarUsuario();
+enrutar();
+</script>
+</body>
+</html>
