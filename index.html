@@ -134,6 +134,15 @@
   .fila .acciones { display: flex; gap: 2px; opacity: 0; flex: none; margin-left: auto; }
   .fila:hover .acciones, .fila:focus-within .acciones { opacity: 1; }
   @media (hover: none) { .fila .acciones { opacity: 1; } }
+  /* Con ratón, los botones flotan sobre la fila y no le quitan sitio al nombre */
+  @media (hover: hover) {
+    .fila { position: relative; }
+    .fila .acciones { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: var(--papel); border-radius: 8px;
+      box-shadow: 0 1px 6px rgba(0,0,0,.15); padding: 2px; pointer-events: none; z-index: 2; }
+    .fila:hover .acciones, .fila:focus-within .acciones { pointer-events: auto; }
+  }
+  @media (hover: none) { .fila .acciones { flex-wrap: wrap; } }
+  .zona-edicion.doble .previa .escena:not(.esc-barrio):not(.esc-interior) > .objetos { zoom: 1; }
   .acciones button { padding: 2px 7px; font-size: 13px; border-color: transparent; background: none; color: var(--suave); }
   .acciones button:hover { border-color: var(--borde); background: var(--papel); color: var(--tinta); }
   .acciones button.borrar:hover { color: var(--peligro); }
@@ -280,8 +289,8 @@
   .escena.alejando { transition: transform .26s ease-in, opacity .26s; transform: scale(.6); opacity: 0; }
   @keyframes zoomEntra { from { transform: scale(.55); opacity: 0; } }
   @keyframes zoomVuelve { from { transform: scale(1.5); opacity: 0; } }
-  .rotulo-escena { position: absolute; top: 10px; left: 14px; background: rgba(255,255,255,.9); border-radius: 6px; padding: 2px 10px; font-size: 13px; font-weight: 700; color: var(--tinta); z-index: 2; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-  .objetos { display: flex; align-items: flex-end; gap: 30px; flex-wrap: wrap; padding: 10px 10px 0; position: relative; z-index: 1; }
+  .rotulo-escena { pointer-events: none; position: absolute; top: 10px; left: 14px; background: rgba(255,255,255,.9); border-radius: 6px; padding: 2px 10px; font-size: 13px; font-weight: 700; color: var(--tinta); z-index: 2; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .objetos { display: flex; align-items: flex-end; gap: 30px; flex-wrap: wrap; padding: 10px 10px 0; position: relative; z-index: 3; }
   .suelo-escena { height: 34px; margin: 0 -24px; position: relative; }
   .ayuda-mundo { text-align: center; margin-top: 8px; }
   .marco-escena { overflow: hidden; border-radius: var(--radio); }
@@ -346,11 +355,19 @@
   .obj .papel.p1 { left: -14px; transform: rotate(-25deg); } .obj .papel.p2 { right: -12px; transform: rotate(30deg); bottom: 40px; }
   .obj .telarana { position: absolute; top: -4px; left: -6px; font-size: 18px; z-index: 3; opacity: .8; }
   /* Construir desde el mundo */
-  .obj .mas-obj { position: absolute; top: -10px; right: -12px; z-index: 4; width: 26px; height: 26px; padding: 0; border-radius: 50%; justify-content: center;
-    background: var(--acento); color: #fff; border: 2px solid #fff; font-weight: 700; box-shadow: 0 1px 3px rgba(0,0,0,.25); opacity: 0; transition: opacity .15s, transform .15s; }
-  .obj:hover .mas-obj, .obj:focus-within .mas-obj { opacity: 1; }
-  @media (hover: none) { .obj .mas-obj { opacity: 1; } }
-  .obj .mas-obj:hover { transform: scale(1.15); }
+  .obj .herramientas { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 2px; padding: 3px; background: #fff;
+    border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.22); opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
+  .obj:hover .herramientas, .obj:focus-within .herramientas { opacity: 1; pointer-events: auto; }
+  @media (hover: none) { .obj .herramientas { opacity: 1; pointer-events: auto; } }
+  .herramientas button { width: 26px; height: 26px; padding: 0; border-radius: 50%; justify-content: center; border: none; background: #f2f0ec; font-size: 13px; }
+  .herramientas button:hover { background: color-mix(in srgb, var(--acento) 18%, white); transform: scale(1.1); }
+  .herramientas .mas-obj { background: var(--acento); color: #fff; font-weight: 700; }
+  .herramientas .borrar:hover { background: #fde2e2; }
+  .obj[draggable="true"] { cursor: grab; }
+  .obj.arrastrando { opacity: .4; }
+  .obj.soltar-aqui > :first-child { outline: 3px dashed var(--acento); outline-offset: 4px; animation: latido .8s ease-in-out infinite; }
+  .migas .soltar-aqui { background: color-mix(in srgb, var(--acento) 22%, white); border-radius: 6px; outline: 2px dashed var(--acento); }
+  .obj.saliendo { animation: desaparecer .25s forwards; }
   .obj-nuevo { align-self: flex-end; width: 96px; height: 70px; border: 2px dashed color-mix(in srgb, var(--acento) 60%, white); border-radius: 10px; background: rgba(255,255,255,.55);
     color: var(--acento); font-weight: 700; font-size: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; cursor: pointer; }
   .obj-nuevo b { font-size: 24px; line-height: 1; }
@@ -1121,7 +1138,7 @@ function objeto(c, opts) {
   const marca = opts.marcas && opts.marcas.get(c.id);
   const crece = opts.crecidos && opts.crecidos.has(c.id);
   const o = el("div", {
-    class: `obj obj-${N.clave}` + (marca && marca !== "comun" ? " " + marca : "") + (crece ? " crece" : "") + ((c.hijos.length || opts.alCrear) && opts.alAbrir ? " abrible" : ""),
+    class: `obj obj-${N.clave}` + (marca && marca !== "comun" ? " " + marca : "") + (crece ? " crece" : "") + ((c.hijos.length || opts.editar) && opts.alAbrir ? " abrible" : ""),
     style: `--tono:${opts.tono}`, "data-id": c.id,
     title: `${N.emoji} ${N.nombre}: ${c.nombre}` + (c.hijos.length ? ` · ${contarCarpetas(c.hijos)} carpetas dentro · clic para entrar` : "") + (c.descripcion ? "\n" + c.descripcion : ""),
   });
@@ -1161,13 +1178,28 @@ function objeto(c, opts) {
     if (r.bien > r.sobra) { o.classList.add("cuidado"); o.append(el("span", { class: "brillo", "aria-hidden": "true", text: "✨" }), el("span", { class: "brillo b2", "aria-hidden": "true", text: "✨" })); }
     else if (r.sobra > r.bien) { o.classList.add("desordenado"); o.append(el("span", { class: "papel p1", "aria-hidden": "true", text: "📄" }), el("span", { class: "papel p2", "aria-hidden": "true", text: "📄" }), el("span", { class: "telarana", "aria-hidden": "true", text: "🕸️" })); }
   }
-  if (opts.alCrear) {
-    o.append(el("button", { type: "button", class: "mas-obj", title: `Crear una carpeta dentro de «${c.nombre}»`, "aria-label": `Crear carpeta dentro de ${c.nombre}`,
-      onclick: (ev) => { ev.stopPropagation(); opts.alCrear(c); } }, "＋"));
+  if (opts.editar) {
+    const E = opts.editar, vertical = opts.vertical;
+    const herr = (texto, titulo, fn, cls) => el("button", { type: "button", class: cls || null, title: titulo, "aria-label": titulo, text: texto,
+      onclick: (ev) => { ev.stopPropagation(); fn(); } });
+    o.append(el("div", { class: "herramientas" },
+      herr("＋", `Crear una carpeta dentro de «${c.nombre}»`, () => E.crear(c), "mas-obj"),
+      herr("✎", "Renombrar", () => E.renombrar(c)),
+      herr(vertical ? "▲" : "◀", vertical ? "Subir (antes en el árbol)" : "Mover antes (a la izquierda)", () => E.mover(c, -1)),
+      herr(vertical ? "▼" : "▶", vertical ? "Bajar (después en el árbol)" : "Mover después (a la derecha)", () => E.mover(c, 1)),
+      herr("⤴", "Sacar un nivel (al sitio de fuera)", () => E.sacar(c)),
+      herr("🗑", "Eliminar", () => E.eliminar(c), "borrar")));
+    // Arrastrar un objeto y soltarlo sobre otro lo mete dentro
+    o.draggable = true;
+    o.addEventListener("dragstart", (ev) => { ev.stopPropagation(); ev.dataTransfer.setData("text/x-carpeta", c.id); ev.dataTransfer.effectAllowed = "move"; o.classList.add("arrastrando"); });
+    o.addEventListener("dragend", () => o.classList.remove("arrastrando"));
+    o.addEventListener("dragover", (ev) => { if (ev.dataTransfer.types.includes("text/x-carpeta")) { ev.preventDefault(); ev.stopPropagation(); o.classList.add("soltar-aqui"); } });
+    o.addEventListener("dragleave", () => o.classList.remove("soltar-aqui"));
+    o.addEventListener("drop", (ev) => { ev.preventDefault(); ev.stopPropagation(); o.classList.remove("soltar-aqui"); const id = ev.dataTransfer.getData("text/x-carpeta"); if (id && id !== c.id) E.soltar(id, c.id); });
   }
-  if ((c.hijos.length || opts.alCrear) && opts.alAbrir) {
+  if ((c.hijos.length || opts.editar) && opts.alAbrir) {
     o.tabIndex = 0; o.setAttribute("role", "button");
-    o.addEventListener("click", (ev) => { if (!ev.target.closest(".reac, .mas-obj")) opts.alAbrir(c, o); });
+    o.addEventListener("click", (ev) => { if (!ev.target.closest(".reac, .herramientas")) opts.alAbrir(c, o); });
     o.addEventListener("keydown", (ev) => { if (ev.key === "Enter") opts.alAbrir(c, o); });
   }
   return o;
@@ -1185,7 +1217,7 @@ function escena(lista, opts) {
   let bandera = null, maxBien = 0;
   if (opts.reacciones) for (const c of lista) { const b = sumaReacciones(c, opts.reacciones).bien; if (b > maxBien) { maxBien = b; bandera = c.id; } }
   const objs = lista.map((c, i) => {
-    const o = objeto(c, { ...opts, tono: opts.tonoFijo || tonoRaiz(i), bandera: c.id === bandera && niv(c) === 5 });
+    const o = objeto(c, { ...opts, vertical: max === 4, tono: opts.tonoFijo || tonoRaiz(i), bandera: c.id === bandera && niv(c) === 5 });
     if (c.id === bandera && niv(c) < 5) o.prepend(el("span", { class: "bandera-mini", title: "La que tiene más 👍", text: "🚩" }));
     const numPiso = lista.length - 1 - i; // como en el árbol: la primera arriba, la última en la planta baja
     return max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: numPiso === 0 ? "PB" : "P" + numPiso }), o,
@@ -1227,13 +1259,19 @@ function vistaCiudad(arbol, opts) {
     nodos.forEach((n, i) => efectivos.push(Math.max(0, Math.min(nivelDe(n), i ? efectivos[i - 1] - 1 : 5))));
     const tope = nodos.length ? Math.max(0, efectivos[efectivos.length - 1] - 1) : 5;
     const migas = el("div", { class: "migas" },
-      nodos.length ? el("button", { type: "button", class: "enlace", onclick: () => volver(0) }, "🌍 Todo") : el("strong", { text: "🌍 Todo" }),
+      nodos.length ? el("button", { type: "button", class: "enlace", "data-destino": "", onclick: () => volver(0) }, "🌍 Todo") : el("strong", { text: "🌍 Todo" }),
       nodos.map((n, i) => [" › ", i === nodos.length - 1 ? el("strong", { text: NIVELES[efectivos[i]].emoji + " " + n.nombre })
-        : el("button", { type: "button", class: "enlace", onclick: () => volver(i + 1) }, NIVELES[efectivos[i]].emoji + " " + n.nombre)]),
+        : el("button", { type: "button", class: "enlace", "data-destino": n.id, onclick: () => volver(i + 1) }, NIVELES[efectivos[i]].emoji + " " + n.nombre)]),
       nodos.length ? el("button", { type: "button", class: "volver", onclick: () => volver(nodos.length - 1) }, "⤺ Alejarse") : null);
+    // En el editor: soltar un objeto sobre las migas lo lleva a ese sitio
+    if (opts.editar) migas.querySelectorAll("[data-destino]").forEach((b) => {
+      b.addEventListener("dragover", (ev) => { if (ev.dataTransfer.types.includes("text/x-carpeta")) { ev.preventDefault(); b.classList.add("soltar-aqui"); } });
+      b.addEventListener("dragleave", () => b.classList.remove("soltar-aqui"));
+      b.addEventListener("drop", (ev) => { ev.preventDefault(); b.classList.remove("soltar-aqui"); const id = ev.dataTransfer.getData("text/x-carpeta"); if (id) opts.editar.soltar(id, b.dataset.destino || null); });
+    });
     cont.replaceChildren(migas,
       el("div", { class: "marco-escena" }, escena(lista, { ...opts, tope, tonoFijo: tono, titulo: actual ? actual.nombre : null, animacion, alAbrir: entrar,
-        alCrearAqui: opts.alCrear ? () => opts.alCrear(actual || null) : null })),
+        alCrearAqui: opts.editar ? () => opts.editar.crear(actual || null) : null })),
       el("p", { class: "meta ayuda-mundo", text: nodos.length
         ? "Clic en un objeto para acercarte. «Alejarse» o las migas para volver."
         : "Cada carpeta se dibuja según lo que tiene dentro: 📁 carpeta → 📚 estantería → 🗄️ archivador → 🚪 oficina → 🏬 planta → 🏢 edificio. Clic para acercarte." }));
@@ -1712,6 +1750,57 @@ async function vistaEditor(id) {
     cambio();
   }
 
+  // Editar desde el mundo: las mismas operaciones que en el árbol
+  async function borrarCarpeta(c, lista, salir) {
+    const n = contarCarpetas(c.hijos);
+    const pos = lista.indexOf(c);
+    if (!n) {
+      if (!confirm(`¿Eliminar "${c.nombre}"?`)) return;
+      return salir(() => { lista.splice(pos, 1); cambio(); });
+    }
+    const r = await dialogo(`Eliminar «${c.nombre}»`,
+      el("p", { text: `Esta carpeta contiene ${n} subcarpeta${n === 1 ? "" : "s"}. ¿Qué quieres hacer con ellas?` }),
+      [{ texto: "Cancelar", valor: null },
+       { texto: "Conservarlas (suben un nivel)", valor: "subir" },
+       { texto: "Eliminar todo", valor: "todo", clase: "principal" }]);
+    if (!r) return;
+    if (r === "subir") c.hijos.forEach((h) => animar.destellos.add(h.id));
+    salir(() => { lista.splice(lista.indexOf(c), 1, ...(r === "subir" ? c.hijos : [])); cambio(); });
+  }
+  const editarMundo = {
+    crear: crearDesdeMundo,
+    async renombrar(c) {
+      const nombre = await pedirTexto("Renombrar carpeta", null, c.nombre, "Guardar");
+      if (!nombre || nombre === c.nombre) return;
+      c.nombre = nombre; animar.destellos.add(c.id); cambio();
+    },
+    mover(c, dir) {
+      if (dir < 0 ? ops.subir(arbol, c.id) : ops.bajar(arbol, c.id)) { animar.destellos.add(c.id); cambio(); }
+      else aviso(dir < 0 ? "Ya es la primera" : "Ya es la última");
+    },
+    sacar(c) {
+      const r = buscar(arbol, c.id);
+      if (!r.padre) return aviso("Ya está en el nivel principal");
+      ops.sacar(arbol, c.id); animar.destellos.add(c.id); cambio();
+      aviso(`«${c.nombre}» ha salido de «${r.padre.nombre}»`);
+    },
+    eliminar(c) {
+      const r = buscar(arbol, c.id);
+      const nodo = previa.querySelector(`.obj[data-id="${CSS.escape(c.id)}"]`);
+      borrarCarpeta(c, r.lista, (fn) => { if (nodo) nodo.classList.add("saliendo"); setTimeout(fn, 220); });
+    },
+    soltar(id, destinoId) {
+      const o = buscar(arbol, id), d = destinoId ? buscar(arbol, destinoId) : null;
+      if (!o) return;
+      if (destinoId ? (o.padre && o.padre.id === destinoId) : !o.padre) return;
+      if (ops.mover(arbol, id, destinoId, destinoId ? "dentro" : "raiz")) {
+        if (destinoId) cerradasEditor.delete(destinoId);
+        animar.destellos.add(id); cambio();
+        aviso(`«${o.nodo.nombre}» movida a «${d ? d.nodo.nombre : "nivel principal"}»`);
+      }
+    },
+  };
+
   async function nuevaDesdePlantilla(lista, padreId) {
     const t = await elegirPlantilla("Nueva carpeta desde plantilla", "Se creará una carpeta nueva con el contenido de la plantilla. Luego le pones el nombre.");
     if (!t) return;
@@ -1811,23 +1900,7 @@ async function vistaEditor(id) {
       accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
       accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
       accion("→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); animar.destellos.add(c.id); cambio(); } }),
-      accion("🗑", "Eliminar", async () => {
-        const n = contarCarpetas(c.hijos);
-        const pos = info.lista.indexOf(c);
-        const salir = (fn) => { f.classList.add("saliendo"); setTimeout(fn, 200); };
-        if (!n) {
-          if (!confirm(`¿Eliminar "${c.nombre}"?`)) return;
-          return salir(() => { info.lista.splice(pos, 1); cambio(); });
-        }
-        const r = await dialogo(`Eliminar «${c.nombre}»`,
-          el("p", { text: `Esta carpeta contiene ${n} subcarpeta${n === 1 ? "" : "s"}. ¿Qué quieres hacer con ellas?` }),
-          [{ texto: "Cancelar", valor: null },
-           { texto: "Conservarlas (suben un nivel)", valor: "subir" },
-           { texto: "Eliminar todo", valor: "todo", clase: "principal" }]);
-        if (!r) return;
-        if (r === "subir") c.hijos.forEach((h) => animar.destellos.add(h.id));
-        salir(() => { info.lista.splice(pos, 1, ...(r === "subir" ? c.hijos : [])); cambio(); });
-      }, "borrar")));
+      accion("🗑", "Eliminar", () => borrarCarpeta(c, info.lista, (fn) => { f.classList.add("saliendo"); setTimeout(fn, 200); }), "borrar")));
 
     // Arrastrar y soltar
     f.addEventListener("dragstart", (ev) => {
@@ -1891,8 +1964,8 @@ async function vistaEditor(id) {
     if (localStorage.getItem("dc_previa") === "1") {
       const recientes = new Set([...momentosNuevo].filter(([, t]) => ahora - t < 1500).map(([id]) => id));
       previa.replaceChildren(el("h2", { text: "🌍 Vista previa del mundo" }),
-        el("p", { class: "meta", text: "Pulsa ＋ para crear carpetas aquí mismo: dentro de un objeto o en el sitio donde estás." }),
-        vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, alCrear: crearDesdeMundo }));
+        el("p", { class: "meta", text: "Pasa el ratón por un objeto para crear dentro (＋), renombrar (✎), moverlo (◀ ▶ ⤴) o eliminarlo (🗑). Arrástralo sobre otro para meterlo dentro, o sobre las migas para llevarlo a ese sitio." }),
+        vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, editar: editarMundo }));
     } else previa.replaceChildren();
     contador.textContent = contarCarpetas(arbol) + " carpetas";
     panel.replaceChildren(
