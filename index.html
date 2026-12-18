@@ -368,7 +368,6 @@
   .obj .posit:hover { transform: rotate(0) scale(1.15); }
   .obj .bocadillo { position: absolute; top: -18px; right: -30px; z-index: 4; transition: opacity .15s; padding: 2px 9px; font-size: 12px; font-weight: 700; border-radius: 12px 12px 12px 2px;
     background: #fff; color: #2b4f86; border: 2px solid #7fa0d6; box-shadow: 0 2px 5px rgba(0,0,0,.2); animation: flotar 2.4s ease-in-out infinite alternate; }
-  .obj:has(> .herramientas):hover > .bocadillo, .obj:has(> .herramientas):focus-within > .bocadillo { opacity: 0; pointer-events: none; }
   .obj .bocadillo:hover { animation-play-state: paused; background: #eef3fb; }
   .obj .bocadillo.resuelto { border-color: #c9c9c4; color: var(--suave); animation: none; }
   @keyframes flotar { from { transform: translateY(0); } to { transform: translateY(-4px); } }
@@ -399,15 +398,18 @@
   .caja-texto textarea { width: 100%; box-sizing: border-box; }
   .caja-texto .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
   /* Construir desde el mundo */
-  .obj .herramientas { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 2px; padding: 3px; background: #fff;
+  .obj .herramientas { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 2px; padding: 3px; background: #fff;
     border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.22); opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
   .obj:hover .herramientas, .obj:focus-within .herramientas { opacity: 1; pointer-events: auto; }
+  .obj .herramientas::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
   @media (hover: none) { .obj .herramientas { opacity: 1; pointer-events: auto; } }
   .herramientas button { width: 26px; height: 26px; padding: 0; border-radius: 50%; justify-content: center; border: none; background: #f2f0ec; font-size: 13px; }
   .herramientas button:hover { background: color-mix(in srgb, var(--acento) 18%, white); transform: scale(1.1); }
   .herramientas .mas-obj { background: var(--acento); color: #fff; font-weight: 700; }
   .herramientas .borrar:hover { background: #fde2e2; }
   .obj[draggable="true"] { cursor: grab; }
+  .obj:has(> .herramientas) .tipo { display: none; }
+  .previa .escena .suelo-escena { height: 42px; }
   .obj.arrastrando { opacity: .4; }
   .obj.soltar-aqui > :first-child { outline: 3px dashed var(--acento); outline-offset: 4px; animation: latido .8s ease-in-out infinite; }
   .migas .soltar-aqui { background: color-mix(in srgb, var(--acento) 22%, white); border-radius: 6px; outline: 2px dashed var(--acento); }
