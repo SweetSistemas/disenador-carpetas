@@ -178,6 +178,86 @@
   .plantilla .cuerpo { flex: 1; min-width: 0; }
   .plantilla small { color: var(--suave); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.peligro:hover { border-color: var(--peligro); }
+  /* ===== Vista ciudad ===== */
+  .selector-vista { display: inline-flex; border: 1px solid var(--borde); border-radius: 99px; overflow: hidden; background: var(--papel); }
+  .selector-vista button { border: none; border-radius: 0; padding: 6px 14px; background: none; }
+  .selector-vista button.activo { background: var(--acento); color: #fff; }
+  .ciudad { position: relative; overflow-x: auto; overflow-y: hidden; border-radius: var(--radio); border: 1px solid var(--borde);
+    background: linear-gradient(#bfe3f7 0%, #e3f2fb 60%, #f4f9fc 100%); padding: 56px 24px 0; }
+  .ciudad .sol { position: absolute; top: 10px; right: 26px; font-size: 34px; animation: girar 30s linear infinite; }
+  .ciudad .nube { position: absolute; font-size: 34px; opacity: .9; animation: nube 60s linear infinite; }
+  .ciudad .nube.n1 { top: 8px; left: -60px; }
+  .ciudad .nube.n2 { top: 30px; left: -60px; font-size: 24px; animation-duration: 85s; animation-delay: -40s; }
+  @keyframes nube { to { transform: translateX(1400px); } }
+  @keyframes girar { to { transform: rotate(360deg); } }
+  .rotulo-calle { display: inline-block; background: #2f5d8a; color: #fff; font-weight: 700; font-size: 13px; padding: 3px 10px; border-radius: 4px;
+    border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.2); margin-bottom: 10px; position: relative; z-index: 1; }
+  .calle { display: flex; align-items: flex-end; gap: 38px; padding: 30px 30px 0 10px; min-height: 140px; width: max-content; min-width: 100%; }
+  .suelo { height: 44px; margin: 0 -24px; background:
+    linear-gradient(#9aa0a6 0 8px, #5d636a 8px 100%);
+    position: relative; }
+  .suelo::after { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 3px;
+    background: repeating-linear-gradient(90deg, #f3f3f3 0 26px, transparent 26px 50px); }
+  .decoracion { font-size: 30px; align-self: flex-end; margin: 0 -18px -2px; }
+  .edificio { position: relative; width: 116px; flex: none; cursor: pointer; transition: transform .2s; outline: none; }
+  .edificio:hover, .edificio:focus-visible { transform: translateY(-6px); }
+  .edificio:focus-visible .fachada { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--acento); }
+  .edificio .fachada { position: relative; display: flex; flex-direction: column-reverse; gap: 5px; padding: 6px 8px 0;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--tono) 92%, white), var(--tono)); border-radius: 2px 2px 0 0; }
+  .edificio .lateral { position: absolute; bottom: 0; right: -18px; width: 18px; top: 0; transform: skewY(-40deg); transform-origin: left top;
+    background: color-mix(in srgb, var(--tono) 62%, black); }
+  .edificio .tejado { position: absolute; left: 0; top: -15px; width: 116px; height: 15px; transform: skewX(-50deg); transform-origin: left bottom;
+    background: color-mix(in srgb, var(--tono) 55%, white); }
+  .edificio .planta { display: flex; gap: 5px; justify-content: center; align-items: center; height: 18px;
+    animation: construir .45s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(var(--i) * 70ms); }
+  .edificio .planta.baja { height: 26px; align-items: flex-end; }
+  .edificio .planta.mas { color: #fff; font-weight: 700; font-size: 12px; }
+  @keyframes construir { from { opacity: 0; transform: translateY(14px) scaleY(.4); } }
+  .ventana { width: 13px; height: 12px; border-radius: 2px; background: #2d3a4a; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); transition: background .3s; }
+  .edificio:hover .ventana:not(.verde):not(.amarilla):not(.roja) { background: #fff4c2; }
+  .ventana.verde { background: #6ee07a; box-shadow: 0 0 8px #6ee07a; }
+  .ventana.amarilla { background: #ffd84a; box-shadow: 0 0 8px #ffd84a; }
+  .ventana.roja { background: #ff6b5e; box-shadow: 0 0 8px #ff6b5e; }
+  .planta.baja .ventana { height: 14px; margin-bottom: 4px; }
+  .puerta { width: 18px; height: 22px; background: #3a2a1f; border-radius: 9px 9px 0 0; }
+  .cartel { background: #fff; color: var(--tinta); border-radius: 4px; padding: 3px 5px; margin: 0 -2px 2px; display: flex; gap: 4px; align-items: center;
+    box-shadow: 0 1px 2px rgba(0,0,0,.25); font-size: 12px; font-weight: 700; animation: construir .45s both; animation-delay: calc(var(--i) * 70ms); }
+  .cartel-nombre { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bandera { position: absolute; top: -46px; left: 8px; font-size: 28px; transform-origin: bottom left; animation: ondear 1.6s ease-in-out infinite; z-index: 1; }
+  @keyframes ondear { 50% { transform: rotate(-8deg) scaleX(.9); } }
+  .letrero-reac { position: absolute; bottom: -38px; left: 0; right: 0; text-align: center; font-size: 12px; color: #fff; z-index: 1; }
+  .edificio.solo-a .fachada { box-shadow: 0 0 0 4px #e67e22; }
+  .edificio.solo-b .fachada { box-shadow: 0 0 0 4px #3b6fb6; }
+  .planta.solo-a { background: #e67e22; border-radius: 3px; }
+  .planta.solo-b { background: #3b6fb6; border-radius: 3px; }
+  .ciudad.comparada .calle { gap: 0; }
+  .parcela { width: 160px; flex: none; display: flex; justify-content: center; align-items: flex-end; }
+  .solar { width: 116px; height: 30px; border: 2px dashed #b9a98a; border-bottom: none; border-radius: 6px 6px 0 0; display: flex; align-items: center; justify-content: center;
+    background: repeating-linear-gradient(45deg, #f1e4c6 0 8px, #e8d7b0 8px 16px); }
+  .calle.enfrente { padding-top: 40px; }
+  /* Corte del edificio */
+  .migas { margin: 16px 0 10px; font-size: 14px; }
+  .corte { animation: aparecer .35s ease-out; }
+  .corte-edificio { max-width: 640px; margin: 0 auto; border: 4px solid var(--tono); border-top: none; border-radius: 0 0 6px 6px; background: var(--papel); }
+  .corte-tejado { background: var(--tono); color: #fff; font-weight: 700; font-size: 17px; padding: 12px 14px; display: flex; align-items: center; gap: 6px;
+    clip-path: polygon(0 100%, 4% 0, 96% 0, 100% 100%); padding-left: 30px; }
+  .corte-tejado .reacciones { margin-left: auto; }
+  .corte-tejado .reac { background: rgba(255,255,255,.85); color: var(--tinta); }
+  .habitacion { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 3px solid color-mix(in srgb, var(--tono) 30%, white);
+    background: color-mix(in srgb, var(--tono) 5%, white); animation: construir .35s both; animation-delay: calc(var(--i) * 50ms); }
+  .habitacion.con-hijos { cursor: pointer; }
+  .habitacion.con-hijos:hover { background: color-mix(in srgb, var(--tono) 14%, white); }
+  .habitacion .num-planta { font-size: 11px; font-weight: 700; color: var(--suave); width: 24px; flex: none; }
+  .habitacion .icono { width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; flex: none;
+    background: color-mix(in srgb, var(--tono) 16%, white); font-size: 17px; }
+  .hab-cuerpo { flex: 1; min-width: 0; }
+  .hab-cuerpo small { display: block; color: var(--suave); }
+  .muebles { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .mueble { font-size: 12px; background: #fff; border: 1px solid var(--borde); border-radius: 6px; padding: 1px 6px; }
+  .habitacion .reac:not(.con) { opacity: .35; }
+  .habitacion:hover .reac { opacity: 1; }
+  .bajar { font-size: 13px; color: var(--acento); font-weight: 600; flex: none; }
+  .corte-suelo { height: 10px; background: #8a8f95; }
 </style>
 </head>
 <body>
@@ -737,6 +817,177 @@ function chipsReaccion(c, opts) {
   }));
 }
 
+// ===== Vista ciudad: cada carpeta principal es un edificio y sus subcarpetas, las plantas =====
+let modoVista = localStorage.getItem("dc_vista") || "arbol";
+
+function selectorVista(alCambiar) {
+  const boton = (modo, texto) => el("button", {
+    type: "button", class: modoVista === modo ? "activo" : null,
+    onclick: () => { modoVista = modo; localStorage.setItem("dc_vista", modo); alCambiar(); },
+  }, texto);
+  const s = el("span", { class: "selector-vista" }, boton("arbol", "🌳 Árbol"), boton("ciudad", "🏙️ Ciudad"));
+  return s;
+}
+
+// Suma de reacciones de una carpeta y todo lo que tiene dentro: { bien, duda, sobra }
+function sumaReacciones(c, reacciones, propias = false) {
+  const t = { bien: 0, duda: 0, sobra: 0 };
+  const visitar = (n) => {
+    const g = reacciones && reacciones.get(n.id);
+    if (g) for (const k of Object.keys(t)) t[k] += (g[k] || 0).length || 0;
+    if (!propias) n.hijos.forEach(visitar);
+  };
+  visitar(c);
+  return t;
+}
+
+const MAX_PLANTAS = 12;
+
+// Un edificio. opts: { tono, reacciones, marcas, bandera, alAbrir, indice }
+function edificio(c, opts) {
+  const plantas = c.hijos.length ? c.hijos : [];
+  const visibles = plantas.slice(0, MAX_PLANTAS);
+  const marca = opts.marcas && opts.marcas.get(c.id);
+  const ed = el("div", {
+    class: "edificio" + (marca && marca !== "comun" ? " " + marca : ""),
+    style: `--tono:${opts.tono}`,
+    title: `${c.nombre} · ${plantas.length} planta${plantas.length === 1 ? "" : "s"} · ${contarCarpetas(c.hijos)} carpetas dentro`,
+    tabindex: "0", role: "button",
+  });
+  if (opts.alAbrir) {
+    ed.addEventListener("click", () => opts.alAbrir(c));
+    ed.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); opts.alAbrir(c); } });
+  }
+  const fachada = el("div", { class: "fachada" });
+
+  // Planta baja con puerta
+  fachada.append(el("div", { class: "planta baja", style: "--i:0" },
+    el("span", { class: "ventana" }), el("span", { class: "puerta" }), el("span", { class: "ventana" })));
+
+  visibles.forEach((h, i) => {
+    const r = sumaReacciones(h, opts.reacciones);
+    const n = Math.max(2, Math.min(5, 1 + contarCarpetas(h.hijos)));
+    const colores = [...Array(r.bien).fill("verde"), ...Array(r.duda).fill("amarilla"), ...Array(r.sobra).fill("roja")].slice(0, n);
+    const ventanas = Array.from({ length: n }, (_, k) => el("span", { class: "ventana" + (colores[k] ? " " + colores[k] : "") }));
+    const m = opts.marcas && opts.marcas.get(h.id);
+    fachada.append(el("div", { class: "planta" + (m && m !== "comun" ? " " + m : ""), style: `--i:${i + 1}`, title: h.nombre + (h.hijos.length ? ` (${contarCarpetas(h.hijos)} dentro)` : "") }, ventanas));
+  });
+  if (plantas.length > MAX_PLANTAS) fachada.append(el("div", { class: "planta mas", style: `--i:${MAX_PLANTAS + 1}`, text: `+${plantas.length - MAX_PLANTAS}` }));
+
+  const rPropias = sumaReacciones(c, opts.reacciones, true);
+  fachada.append(el("div", { class: "cartel", style: `--i:${visibles.length + 2}` },
+    el("span", { class: "cartel-icono", text: iconoCarpeta(c.nombre, false) }),
+    el("span", { class: "cartel-nombre", text: c.nombre })));
+
+  ed.append(...[
+    opts.bandera ? el("span", { class: "bandera", title: "La carpeta con más 👍", text: "🚩" }) : null,
+    el("div", { class: "tejado" }), el("div", { class: "lateral" }), fachada,
+    rPropias.bien + rPropias.duda + rPropias.sobra
+      ? el("div", { class: "letrero-reac" }, rPropias.bien ? `👍${rPropias.bien} ` : "", rPropias.duda ? `❓${rPropias.duda} ` : "", rPropias.sobra ? `✂️${rPropias.sobra}` : "")
+      : null].filter(Boolean));
+  return ed;
+}
+
+function decoracion(i) {
+  const cosas = ["🌳", "🌲", "🚲", "🌳", "🛵", "🌴", "🚏", "🌳"];
+  return el("span", { class: "decoracion", "aria-hidden": "true", text: cosas[i % cosas.length] });
+}
+
+// La calle completa. opts: { reacciones, marcas, alAbrir, titulo }
+function calle(lista, opts = {}) {
+  let bandera = null, maxBien = 0;
+  for (const c of lista) { const b = sumaReacciones(c, opts.reacciones).bien; if (b > maxBien) { maxBien = b; bandera = c.id; } }
+  const fila = el("div", { class: "calle" });
+  lista.forEach((c, i) => {
+    if (i > 0 && i % 2 === 0) fila.append(decoracion(i));
+    fila.append(edificio(c, { ...opts, tono: tonoRaiz(i), bandera: c.id === bandera }));
+  });
+  return el("div", { class: "ciudad" },
+    el("span", { class: "nube n1", text: "☁️" }), el("span", { class: "nube n2", text: "☁️" }), el("span", { class: "sol", text: "☀️" }),
+    opts.titulo ? el("div", { class: "rotulo-calle", text: opts.titulo }) : null,
+    lista.length ? fila : el("p", { class: "vacio", text: "Aquí todavía no hay edificios." }),
+    el("div", { class: "suelo" }));
+}
+
+// Corte del edificio: sus plantas como habitaciones; clic en una planta con contenido para bajar un nivel
+function corte(ruta, opts) {
+  const actual = ruta[ruta.length - 1];
+  const tono = opts.tono;
+  const migas = el("div", { class: "migas" },
+    el("button", { type: "button", class: "enlace", onclick: () => opts.alCerrar() }, "🏙️ Calle"),
+    ruta.map((n, i) => [" › ", i === ruta.length - 1
+      ? el("strong", { text: n.nombre })
+      : el("button", { type: "button", class: "enlace", onclick: () => opts.alNavegar(ruta.slice(0, i + 1)) }, n.nombre)]));
+  const pisos = [...actual.hijos].map((h, i) => ({ h, i })).reverse();
+  const habitaciones = pisos.map(({ h, i }) => {
+    const r = sumaReacciones(h, opts.reacciones);
+    return el("div", { class: "habitacion" + (h.hijos.length ? " con-hijos" : ""), "data-id": h.id, style: `--i:${pisos.length - i}`, onclick: (ev) => {
+        if (ev.target.closest(".reac")) return;
+        if (h.hijos.length) opts.alNavegar([...ruta, h]);
+      } },
+      el("span", { class: "num-planta", text: i === 0 ? "PB" : "P" + i }),
+      el("span", { class: "icono", text: iconoCarpeta(h.nombre, false) }),
+      el("div", { class: "hab-cuerpo" },
+        el("strong", { text: h.nombre }),
+        h.descripcion ? el("small", { text: h.descripcion }) : null,
+        h.hijos.length ? el("div", { class: "muebles" }, h.hijos.slice(0, 8).map((x) => el("span", { class: "mueble", text: iconoCarpeta(x.nombre, false) + " " + x.nombre })),
+          h.hijos.length > 8 ? el("span", { class: "mueble", text: `+${h.hijos.length - 8}` }) : null) : null),
+      opts.reacciones ? chipsReaccion(h, opts) : null,
+      h.hijos.length ? el("span", { class: "bajar", text: "Entrar ›" }) : null,
+      (r.bien + r.duda + r.sobra) ? null : null);
+  });
+  return el("div", { class: "corte", style: `--tono:${tono}` },
+    migas,
+    el("div", { class: "corte-edificio" },
+      el("div", { class: "corte-tejado", "data-id": actual.id }, el("span", { class: "icono", text: iconoCarpeta(actual.nombre, false) }), " ", actual.nombre,
+        opts.reacciones ? chipsReaccion(actual, opts) : null),
+      habitaciones.length ? habitaciones : el("p", { class: "vacio", text: "Esta carpeta está vacía." }),
+      el("div", { class: "corte-suelo" })));
+}
+
+// Vista ciudad completa para una propuesta (calle + corte al hacer clic)
+function vistaCiudad(arbol, opts) {
+  const cont = el("div");
+  let ruta = opts.estado && opts.estado.ruta ? opts.estado.ruta : null;
+  const pintar = () => {
+    if (opts.estado) opts.estado.ruta = ruta;
+    const vivos = ruta && ruta.every((n) => todosLosIds(arbol).includes(n.id)) ? ruta : null;
+    ruta = vivos;
+    cont.replaceChildren(
+      calle(arbol, { ...opts, alAbrir: (c) => { ruta = [c]; pintar(); cont.querySelector(".corte")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); } }),
+      ruta ? corte(ruta.map((n) => buscar(arbol, n.id).nodo), {
+        ...opts, tono: tonoRaiz(arbol.findIndex((x) => x.id === ruta[0].id)),
+        alCerrar: () => { ruta = null; pintar(); },
+        alNavegar: (r) => { ruta = r; pintar(); },
+      }) : el("p", { class: "meta", style: "text-align:center", text: "Haz clic en un edificio para verlo por dentro. Las ventanas iluminadas son reacciones: verde 👍, amarilla ❓, roja ✂️." }));
+  };
+  pintar();
+  return cont;
+}
+
+// Comparación: dos calles enfrentadas, con los edificios coincidentes alineados
+function ciudadComparada(arbolA, arbolB, marcasA, marcasB, titA, titB) {
+  const clave = (c) => c.nombre.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const claves = [];
+  for (const c of [...arbolA, ...arbolB]) if (!claves.includes(clave(c))) claves.push(clave(c));
+  const filaA = el("div", { class: "calle" }), filaB = el("div", { class: "calle enfrente" });
+  claves.forEach((k, i) => {
+    const a = arbolA.find((c) => clave(c) === k), b = arbolB.find((c) => clave(c) === k);
+    const hueco = () => el("div", { class: "solar", title: "Solar vacío: este edificio no existe en esta propuesta" }, el("span", { text: "🚧" }));
+    const col = (x, marcas) => x ? edificio(x, { tono: tonoRaiz(i), marcas }) : hueco();
+    filaA.append(el("div", { class: "parcela" }, col(a, marcasA)));
+    filaB.append(el("div", { class: "parcela" }, col(b, marcasB)));
+  });
+  return el("div", { class: "ciudad comparada" },
+    el("span", { class: "nube n1", text: "☁️" }), el("span", { class: "sol", text: "☀️" }),
+    el("div", { class: "rotulo-calle", text: titA }),
+    filaA,
+    el("div", { class: "suelo" }),
+    el("div", { class: "rotulo-calle", text: titB }),
+    filaB,
+    el("div", { class: "suelo" }));
+}
+
 // ===== Vista: árbol de solo lectura =====
 // opts: { repintar, reacciones (Map), usuarios, alReaccionar, marcas (Map id -> clase) }
 function arbolLectura(lista, cerradas, opts = {}, nivel = 0) {
@@ -797,18 +1048,29 @@ async function vistaPropuesta(id, silencioso) {
         else reacs = reacs.filter((r) => !(r.carpeta_id === c.id && r.usuario_id === perfil.id && r.tipo === tipo));
         opts.reacciones = agruparReacciones(reacs);
         pintarArbol();
-        const chip = panel.querySelector(`.fila[data-id="${CSS.escape(c.id)}"] .reac[aria-label="${REACCIONES.find((r) => r.tipo === tipo).texto}"]`);
+        const chip = panel.querySelector(`[data-id="${CSS.escape(c.id)}"] .reac[aria-label="${REACCIONES.find((r) => r.tipo === tipo).texto}"]`);
         if (chip && puesta) chip.classList.add("pop");
       } catch (e) { fallo(e); }
     } : null,
   };
+  const estadoCiudad = {};
+  const botonesArbol = el("span", { style: "display:contents" },
+    el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
+    el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"));
   function pintarArbol() {
-    panel.replaceChildren(arbol.length ? arbolLectura(arbol, cerradas, opts) : el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." }));
+    const ciudad = modoVista === "ciudad";
+    panel.className = ciudad ? "" : "panel";
+    panel.replaceChildren(!arbol.length ? el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." })
+      : ciudad ? vistaCiudad(arbol, { ...opts, estado: estadoCiudad, alReaccionar: opts.alReaccionar })
+      : arbolLectura(arbol, cerradas, opts));
+    botonesArbol.style.display = ciudad ? "none" : "contents";
+    selector.replaceWith(selector = selectorVista(pintarArbol));
     const n = reacs.length;
     resumenReac.textContent = p.publicada
-      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra."
+      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (ciudad ? "Entra en un edificio para reaccionar a sus plantas: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra." : "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra.")
       : "";
   }
+  let selector = el("span");
   pintarArbol();
 
   app.replaceChildren(
@@ -826,8 +1088,8 @@ async function vistaPropuesta(id, silencioso) {
     el("div", { class: "barra" },
       el("button", { class: "principal", onclick: () => abrirEditorNuevo(arbol, p) }, "✎ Crear mi versión a partir de esta"),
       el("button", { onclick: () => elegirParaComparar(p) }, "⇆ Comparar con…"),
-      el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
-      el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"),
+      selector,
+      botonesArbol,
       el("button", { class: "derecha", onclick: async () => {
         try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
         catch { aviso("No se pudo copiar", true); }
@@ -888,6 +1150,9 @@ async function vistaComparar(idA, idB) {
   const pintarA = () => panelA.replaceChildren(arbolLectura(arbolA, cerradasA, { repintar: pintarA, marcas: marcasA }));
   const pintarB = () => panelB.replaceChildren(arbolLectura(arbolB, cerradasB, { repintar: pintarB, marcas: marcasB }));
   pintarA(); pintarB();
+  let selector = el("span");
+  const contenido = el("div");
+  const botonDesplegar = el("button", { onclick: () => { cerradasA.clear(); cerradasB.clear(); pintarA(); pintarB(); } }, "Desplegar todo");
 
   const cabecera = (p, letra) => el("div", {},
     el("h2", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? null : el("span", { class: "etiqueta borrador", text: "Borrador" })),
@@ -904,10 +1169,25 @@ async function vistaComparar(idA, idB) {
     el("div", { class: "leyenda" }, el("span", { class: "la", text: "Solo en la izquierda" }), el("span", { class: "lb", text: "Solo en la derecha" }), el("span", { class: "lc", text: "En las dos (mismo sitio y nombre)" })),
     el("div", { class: "barra" },
       el("button", { onclick: () => (location.hash = `#/comparar/${b.id}/${a.id}`) }, "⇆ Intercambiar lados"),
-      el("button", { onclick: () => { cerradasA.clear(); cerradasB.clear(); pintarA(); pintarB(); } }, "Desplegar todo")),
-    el("div", { class: "comparar" },
-      el("div", {}, cabecera(a, "a"), el("div", { style: "height:8px" }), panelA),
-      el("div", {}, cabecera(b, "b"), el("div", { style: "height:8px" }), panelB)));
+      selector,
+      botonDesplegar),
+    contenido);
+  pintarComparacion();
+
+  function pintarComparacion() {
+    const ciudad = modoVista === "ciudad";
+    botonDesplegar.style.display = ciudad ? "none" : "";
+    const nuevo = selectorVista(pintarComparacion);
+    selector.replaceWith(nuevo); selector = nuevo;
+    contenido.replaceChildren(ciudad
+      ? el("div", {},
+          el("div", { class: "comparar", style: "margin-bottom:8px" }, cabecera(a, "a"), cabecera(b, "b")),
+          ciudadComparada(arbolA, arbolB, marcasA, marcasB, "🟧 " + a.titulo, "🟦 " + b.titulo),
+          el("p", { class: "meta", text: "Arriba la propuesta de la izquierda, abajo la de la derecha. Los edificios con el mismo nombre quedan alineados. Naranja o azul: edificio o planta que solo está en esa propuesta. 🚧 Solar: ese edificio no existe allí." }))
+      : el("div", { class: "comparar" },
+          el("div", {}, cabecera(a, "a"), el("div", { style: "height:8px" }), panelA),
+          el("div", {}, cabecera(b, "b"), el("div", { style: "height:8px" }), panelB)));
+  }
 }
 
 // ===== Operaciones sobre el árbol del editor =====
