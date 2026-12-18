@@ -30,7 +30,7 @@
   header .marca { font-weight: 700; font-size: 18px; color: var(--tinta); text-decoration: none; }
   header .sub { color: var(--suave); font-size: 13px; }
   header .usuario { margin-left: auto; font-size: 14px; color: var(--suave); }
-  main { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; }
+  main { max-width: 1600px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 40px) 80px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   h2 { font-size: 18px; margin: 24px 0 8px; }
   a { color: var(--acento); }
@@ -366,7 +366,7 @@
   .esc-pasillo .suelo-escena { background: repeating-conic-gradient(#d8d4cc 0 25%, #f2efe9 0 50%) 0 0 / 34px 34px; }
   .esc-interior { background: #5b6168; border: none; padding: 50px 18px 0; }
   .esc-interior::before { content: ""; position: absolute; inset: 0 0 auto; height: 40px; background: repeating-linear-gradient(90deg, #6b7178 0 22px, #646a71 22px 24px); }
-  .esc-interior .objetos { flex-direction: column-reverse; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 0; }
+  .esc-interior .objetos { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 0; padding: 0; }
   .esc-interior .suelo-escena { height: 14px; background: #6f757b; }
   .piso { display: flex; align-items: flex-end; gap: 18px; padding: 26px 70px 8px 14px; border-bottom: 8px solid #8a9097; position: relative; min-height: 110px;
     background: repeating-linear-gradient(90deg, #f6efe2 0 18px, #f1e8d8 18px 20px); }
@@ -379,6 +379,7 @@
   .esc-interior .rotulo-escena::after { content: " 🛗"; }
   .esc-barrio { background: linear-gradient(#bfe3f7 0%, #e3f2fb 60%, #f4f9fc 100%); }
   .esc-barrio .objetos { flex-wrap: nowrap; width: max-content; min-width: 100%; gap: 38px; padding-top: 52px; }
+  .esc-barrio .objetos > :first-child { margin-left: auto; } .esc-barrio .objetos > :last-child { margin-right: auto; }
   .esc-barrio { overflow-x: auto; }
   .esc-barrio .suelo-escena { height: 44px; background: linear-gradient(#9aa0a6 0 8px, #5d636a 8px 100%); }
   .esc-barrio .suelo-escena::after { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 3px; background: repeating-linear-gradient(90deg, #f3f3f3 0 26px, transparent 26px 50px); }
@@ -1047,7 +1048,11 @@ function edificio(c, opts) {
   fachada.append(el("div", { class: "planta baja", style: "--i:0" },
     el("span", { class: "ventana" }), el("span", { class: "puerta" }), el("span", { class: "ventana" })));
 
-  visibles.forEach((h, i) => {
+  // Como en el árbol: la primera subcarpeta arriba y la última abajo (justo encima de la planta baja)
+  if (plantas.length > MAX_PLANTAS) fachada.append(el("div", { class: "planta mas", style: "--i:1", text: `+${plantas.length - MAX_PLANTAS}` }));
+  const desplazamiento = plantas.length > MAX_PLANTAS ? 2 : 1;
+  [...visibles].reverse().forEach((h, j) => {
+    const i = j + desplazamiento - 1;
     const r = sumaReacciones(h, opts.reacciones);
     const n = Math.max(2, Math.min(5, 1 + contarCarpetas(h.hijos)));
     const colores = [...Array(r.bien).fill("verde"), ...Array(r.duda).fill("amarilla"), ...Array(r.sobra).fill("roja")].slice(0, n);
@@ -1055,10 +1060,9 @@ function edificio(c, opts) {
     const m = opts.marcas && opts.marcas.get(h.id);
     fachada.append(el("div", { class: "planta" + (m && m !== "comun" ? " " + m : ""), style: `--i:${i + 1}`, title: h.nombre + (h.hijos.length ? ` (${contarCarpetas(h.hijos)} dentro)` : "") }, ventanas));
   });
-  if (plantas.length > MAX_PLANTAS) fachada.append(el("div", { class: "planta mas", style: `--i:${MAX_PLANTAS + 1}`, text: `+${plantas.length - MAX_PLANTAS}` }));
 
   const rPropias = sumaReacciones(c, opts.reacciones, true);
-  fachada.append(el("div", { class: "cartel", style: `--i:${visibles.length + 2}` },
+  fachada.append(el("div", { class: "cartel", style: `--i:${visibles.length + desplazamiento + 1}` },
     el("span", { class: "cartel-icono", text: iconoCarpeta(c.nombre, false) }),
     el("span", { class: "cartel-nombre", text: c.nombre })));
 
@@ -1178,12 +1182,13 @@ function escena(lista, opts) {
   const objs = lista.map((c, i) => {
     const o = objeto(c, { ...opts, tono: opts.tonoFijo || tonoRaiz(i), bandera: c.id === bandera && niv(c) === 5 });
     if (c.id === bandera && niv(c) < 5) o.prepend(el("span", { class: "bandera-mini", title: "La que tiene más 👍", text: "🚩" }));
-    return max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: i === 0 ? "PB" : "P" + i }), o,
+    const numPiso = lista.length - 1 - i; // como en el árbol: la primera arriba, la última en la planta baja
+    return max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: numPiso === 0 ? "PB" : "P" + numPiso }), o,
       i % 2 === 0 ? vida("peaton" + (i % 4 ? " al-reves" : ""), ["🚶", "🚶‍♀️", "🧑‍💼"][i % 3], `animation-delay:${-i * 5}s`) : null) : o;
   });
   if (opts.alCrearAqui) {
     const nuevo = el("button", { type: "button", class: "obj-nuevo", title: "Crear una carpeta aquí", onclick: () => opts.alCrearAqui() }, el("b", { text: "＋" }), max === 4 ? "Nueva planta" : "Nueva carpeta");
-    objs.push(max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: lista.length ? "P" + lista.length : "PB" }), nuevo) : nuevo);
+    objs.push(max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: "＋" }), nuevo) : nuevo);
   }
   const conDecoracion = [];
   objs.forEach((o, i) => { if (max === 5 && i > 0 && i % 2 === 0) conDecoracion.push(decoracion(i)); conDecoracion.push(o); });
