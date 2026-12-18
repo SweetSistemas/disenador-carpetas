@@ -125,6 +125,12 @@
   .campos { background: var(--papel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 4px 16px 16px; margin-bottom: 16px; }
   .campos textarea { min-height: 70px; }
   .peligro { color: var(--peligro); }
+  .opciones { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .opciones button { justify-content: flex-start; text-align: left; flex-direction: column; align-items: flex-start; gap: 0; }
+  .opciones button small { color: var(--suave); font-size: 12px; }
+  .plantilla { display: flex; gap: 8px; align-items: center; border: 1px solid var(--borde); border-radius: 8px; padding: 8px 10px; }
+  .plantilla .cuerpo { flex: 1; min-width: 0; }
+  .plantilla small { color: var(--suave); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   button.peligro:hover { border-color: var(--peligro); }
 </style>
 </head>
@@ -734,6 +740,89 @@ const ops = {
   },
 };
 
+// ===== Diálogos genéricos =====
+// Muestra un diálogo con contenido y botones; devuelve el "valor" del botón pulsado (o null si se cierra)
+function dialogo(titulo, contenido, botones) {
+  return new Promise((resolver) => {
+    let valor = null;
+    const dlg = el("dialog", {},
+      el("h2", { text: titulo }),
+      contenido,
+      el("div", { class: "botones" }, botones.map((b) => el("button", {
+        type: "button", class: b.clase, onclick: () => { valor = b.valor; dlg.close(); },
+      }, b.texto))));
+    dlg.addEventListener("close", () => { dlg.remove(); resolver(valor); });
+    document.body.append(dlg);
+    dlg.showModal();
+  });
+}
+
+async function pedirTexto(titulo, texto, valorInicial, boton = "Aceptar") {
+  const inp = el("input", { type: "text", maxlength: "80", value: valorInicial || "" });
+  inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); inp.closest("dialog").querySelector("button.principal").click(); } });
+  setTimeout(() => { inp.focus(); inp.select(); }, 0);
+  const r = await dialogo(titulo, [texto ? el("p", { class: "meta", text: texto }) : null, inp],
+    [{ texto: "Cancelar", valor: null }, { texto: boton, valor: "ok", clase: "principal" }]);
+  return r === "ok" && inp.value.trim() ? inp.value.trim() : null;
+}
+
+// ===== Plantillas (personales) =====
+function resumenPlantilla(t) {
+  const n = contarCarpetas(t.estructura || []);
+  return (t.estructura || []).map((c) => c.nombre).join(", ") + (n > (t.estructura || []).length ? ` (${n} carpetas en total)` : "");
+}
+
+// Deja elegir una de mis plantillas; devuelve la plantilla o null
+async function elegirPlantilla(titulo, explicacion) {
+  let plantillas;
+  try { plantillas = await rpc("mis_plantillas"); } catch (e) { fallo(e); return null; }
+  if (!plantillas.length) {
+    await dialogo(titulo, el("p", { text: "Aún no tienes plantillas. Para crear una, en cualquier carpeta pulsa ▦ y elige «Guardar su contenido como plantilla»." }), [{ texto: "Entendido", valor: null, clase: "principal" }]);
+    return null;
+  }
+  let elegida = null;
+  await dialogo(titulo, [explicacion ? el("p", { class: "meta", text: explicacion }) : null,
+    el("div", { class: "opciones" }, plantillas.map((t) => el("button", { type: "button", onclick: (ev) => { elegida = t; ev.currentTarget.closest("dialog").close(); } },
+      el("strong", { text: t.nombre }), el("small", { text: resumenPlantilla(t) }))))],
+    [{ texto: "Cancelar", valor: null }]);
+  return elegida;
+}
+
+// Gestionar mis plantillas: renombrar y eliminar
+async function gestionarPlantillas() {
+  let plantillas;
+  try { plantillas = await rpc("mis_plantillas"); } catch (e) { fallo(e); return; }
+  const lista = el("div", { class: "opciones" });
+  const pintarLista = () => lista.replaceChildren(...(plantillas.length ? plantillas.map((t) => el("div", { class: "plantilla" },
+    el("div", { class: "cuerpo" }, el("strong", { text: t.nombre }), el("small", { text: resumenPlantilla(t) })),
+    el("button", { type: "button", onclick: async () => {
+      const nombre = await pedirTexto("Renombrar plantilla", null, t.nombre, "Guardar");
+      if (!nombre) return;
+      try { await rpc("guardar_plantilla", { p_id: t.id, p_nombre: nombre, p_estructura: null }); t.nombre = nombre; pintarLista(); aviso("Plantilla renombrada"); } catch (e) { fallo(e); }
+    } }, "Renombrar"),
+    el("button", { type: "button", class: "peligro", onclick: async () => {
+      if (!confirm(`¿Eliminar la plantilla «${t.nombre}»? Las carpetas ya creadas con ella no cambian.`)) return;
+      try { await rpc("eliminar_plantilla", { p_id: t.id }); plantillas = plantillas.filter((x) => x !== t); pintarLista(); aviso("Plantilla eliminada"); } catch (e) { fallo(e); }
+    } }, "Eliminar"))) : [el("p", { class: "meta", text: "Aún no tienes plantillas. Para crear una, en cualquier carpeta pulsa ▦ y elige «Guardar su contenido como plantilla»." })]));
+  pintarLista();
+  await dialogo("Mis plantillas", [el("p", { class: "meta", text: "Solo las ves tú. Para cambiar el contenido de una, guarda otra carpeta como plantilla con el mismo nombre." }), lista],
+    [{ texto: "Cerrar", valor: null, clase: "principal" }]);
+}
+
+// Copia profunda con ids nuevos (para duplicar o insertar plantillas)
+function copiaNueva(lista) { return lista.map((c) => ({ id: nuevoId(), nombre: c.nombre, descripcion: c.descripcion || "", hijos: copiaNueva(c.hijos || []) })); }
+
+// Añade a "destino" las carpetas de "origen" que falten (por nombre), mezclando su contenido
+function fusionar(destino, origen) {
+  let anadidas = 0;
+  for (const o of origen) {
+    const igual = destino.find((d) => d.nombre.trim().toLowerCase() === o.nombre.trim().toLowerCase());
+    if (igual) anadidas += fusionar(igual.hijos, o.hijos || []);
+    else { destino.push(...copiaNueva([o])); anadidas += 1 + contarCarpetas(o.hijos || []); }
+  }
+  return anadidas;
+}
+
 // ===== Editor =====
 // Estado del editor: { id (null si es nueva), titulo, explicacion, arbol, basada_en, basada_titulo, publicada }
 let editor = null;
@@ -792,6 +881,52 @@ async function vistaEditor(id) {
     cambio();
   }
 
+  async function nuevaDesdePlantilla(lista, padreId) {
+    const t = await elegirPlantilla("Nueva carpeta desde plantilla", "Se creará una carpeta nueva con el contenido de la plantilla. Luego le pones el nombre.");
+    if (!t) return;
+    const c = { id: nuevoId(), nombre: "Nueva carpeta", descripcion: "", hijos: copiaNueva(t.estructura) };
+    lista.push(c);
+    if (padreId) cerradasEditor.delete(padreId);
+    editandoId = c.id;
+    cambio();
+  }
+
+  async function menuPlantillas(c) {
+    let opcion = null;
+    const op = (valor, titulo, detalle) => el("button", { type: "button", onclick: (ev) => { opcion = valor; ev.currentTarget.closest("dialog").close(); } },
+      el("strong", { text: titulo }), el("small", { text: detalle }));
+    await dialogo(`Plantillas · «${c.nombre}»`, el("div", { class: "opciones" },
+      op("guardar", "Guardar su contenido como plantilla", "Sus subcarpetas se guardan para reutilizarlas en otras carpetas."),
+      op("nueva", "Añadir dentro una carpeta nueva desde plantilla", "Ej.: dentro de «Proveedores», crear «Incendios» con Contratos, Facturas…"),
+      op("aplicar", "Aplicar una plantilla a esta carpeta", "Le añade las subcarpetas de la plantilla que le falten.")),
+      [{ texto: "Cancelar", valor: null }]);
+
+    if (opcion === "nueva") return nuevaDesdePlantilla(c.hijos, c.id);
+
+    if (opcion === "aplicar") {
+      const t = await elegirPlantilla(`Aplicar plantilla a «${c.nombre}»`, "Se añadirán las subcarpetas de la plantilla que no existan ya en esta carpeta.");
+      if (!t) return;
+      const n = fusionar(c.hijos, t.estructura);
+      cerradasEditor.delete(c.id);
+      aviso(n ? (n === 1 ? "Añadida 1 carpeta" : `Añadidas ${n} carpetas`) : "Ya tenía todas las carpetas de la plantilla");
+      if (n) cambio();
+      return;
+    }
+
+    if (opcion === "guardar") {
+      if (!c.hijos.length) { aviso("Esta carpeta está vacía: añádele subcarpetas antes de guardarla como plantilla", true); return; }
+      const nombre = await pedirTexto("Guardar como plantilla", `Se guardará lo que hay dentro de «${c.nombre}» (${contarCarpetas(c.hijos)} carpetas).`, c.nombre, "Guardar plantilla");
+      if (!nombre) return;
+      try {
+        const existentes = await rpc("mis_plantillas");
+        const igual = existentes.find((t) => t.nombre.trim().toLowerCase() === nombre.toLowerCase());
+        if (igual && !confirm(`Ya tienes una plantilla «${igual.nombre}». ¿Sustituir su contenido?`)) return;
+        await rpc("guardar_plantilla", { p_id: igual ? igual.id : null, p_nombre: nombre, p_estructura: copiaNueva(c.hijos) });
+        aviso(igual ? "Plantilla actualizada" : "Plantilla guardada");
+      } catch (e) { fallo(e); }
+    }
+  }
+
   function fila(c, info) {
     const tieneHijos = c.hijos.length > 0;
     const abierta = !cerradasEditor.has(c.id);
@@ -824,16 +959,36 @@ async function vistaEditor(id) {
     const accion = (texto, titulo, fn, cls) => el("button", { type: "button", title: titulo, "aria-label": titulo, class: cls, text: texto, onclick: fn });
     f.append(el("div", { class: "acciones" },
       accion("＋", "Nueva subcarpeta dentro", () => nuevaCarpeta(c.hijos, c.id)),
+      accion("⧉", "Duplicar con todo su contenido", () => {
+        const copia = copiaNueva([c])[0];
+        copia.nombre = c.nombre + " (copia)";
+        info.lista.splice(info.lista.indexOf(c) + 1, 0, copia);
+        cerradasEditor.add(copia.id);
+        editandoId = copia.id;
+        cambio();
+      }),
+      accion("▦", "Plantillas", () => menuPlantillas(c)),
       accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
       accion("ℹ", "Descripción", () => editarDescripcion(c, cambio)),
       accion("↑", "Subir", () => ops.subir(arbol, c.id) && cambio()),
       accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && cambio()),
       accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && cambio()),
       accion("→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); cambio(); } }),
-      accion("🗑", "Eliminar", () => {
+      accion("🗑", "Eliminar", async () => {
         const n = contarCarpetas(c.hijos);
-        if (!confirm(n ? `¿Eliminar "${c.nombre}" y sus ${n} subcarpetas?` : `¿Eliminar "${c.nombre}"?`)) return;
-        info.lista.splice(info.lista.indexOf(c), 1);
+        const pos = info.lista.indexOf(c);
+        if (!n) {
+          if (!confirm(`¿Eliminar "${c.nombre}"?`)) return;
+          info.lista.splice(pos, 1);
+          return cambio();
+        }
+        const r = await dialogo(`Eliminar «${c.nombre}»`,
+          el("p", { text: `Esta carpeta contiene ${n} subcarpeta${n === 1 ? "" : "s"}. ¿Qué quieres hacer con ellas?` }),
+          [{ texto: "Cancelar", valor: null },
+           { texto: "Conservarlas (suben un nivel)", valor: "subir" },
+           { texto: "Eliminar todo", valor: "todo", clase: "principal" }]);
+        if (!r) return;
+        info.lista.splice(pos, 1, ...(r === "subir" ? c.hijos : []));
         cambio();
       }, "borrar")));
 
@@ -937,6 +1092,8 @@ async function vistaEditor(id) {
       el("label", { text: "Explicación" }), inpExpl),
     el("div", { class: "barra" },
       el("button", { onclick: () => nuevaCarpeta(arbol, null) }, "＋ Carpeta principal"),
+      el("button", { onclick: () => nuevaDesdePlantilla(arbol, null) }, "＋ Desde plantilla"),
+      el("button", { onclick: gestionarPlantillas }, "Mis plantillas"),
       el("button", { onclick: () => { cerradasEditor.clear(); pintar(); } }, "Desplegar todo"),
       el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradasEditor.add(i)); pintar(); } }, "Plegar todo"),
       contador,
@@ -946,7 +1103,7 @@ async function vistaEditor(id) {
           : [el("button", { onclick: () => guardar(false) }, "Guardar borrador"), " ",
              el("button", { class: "principal", onclick: () => guardar(true) }, "Guardar y publicar")])),
     panel,
-    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar." }));
+    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar. ⧉ duplica una carpeta con todo su contenido y ▦ abre las plantillas." }));
 }
 
 const cerradasEditor = new Set();
