@@ -354,6 +354,48 @@
   .obj .papel { position: absolute; bottom: 30px; font-size: 14px; z-index: 3; }
   .obj .papel.p1 { left: -14px; transform: rotate(-25deg); } .obj .papel.p2 { right: -12px; transform: rotate(30deg); bottom: 40px; }
   .obj .telarana { position: absolute; top: -4px; left: -6px; font-size: 18px; z-index: 3; opacity: .8; }
+  /* Notas y comentarios */
+  .nota-btn, .com-btn { flex: none; padding: 1px 7px; font-size: 12px; border-radius: 99px; border: 1px solid transparent; background: #fff6c8; }
+  .nota-btn:hover { background: #ffec8a; }
+  .com-btn { background: #eef3fb; color: #2b4f86; font-weight: 600; }
+  .com-btn.abierto { background: #dfe9fb; border-color: #9fb8e3; }
+  .com-btn.resuelto { background: #f1f1ef; color: var(--suave); font-weight: 500; }
+  .com-btn.vacio-com { opacity: 0; background: #f4f3f0; }
+  .fila:hover .com-btn.vacio-com, .fila:focus-within .com-btn.vacio-com { opacity: 1; }
+  @media (hover: none) { .com-btn.vacio-com { opacity: 1; } }
+  .obj .posit { position: absolute; top: 4px; left: -16px; z-index: 4; width: 30px; height: 30px; padding: 0; justify-content: center; font-size: 15px; border: none; border-radius: 2px;
+    background: #ffe873; box-shadow: 1px 2px 4px rgba(0,0,0,.25); transform: rotate(-8deg); }
+  .obj .posit:hover { transform: rotate(0) scale(1.15); }
+  .obj .bocadillo { position: absolute; top: -18px; right: -22px; z-index: 4; padding: 2px 9px; font-size: 12px; font-weight: 700; border-radius: 12px 12px 12px 2px;
+    background: #fff; color: #2b4f86; border: 2px solid #7fa0d6; box-shadow: 0 2px 5px rgba(0,0,0,.2); animation: flotar 2.4s ease-in-out infinite alternate; }
+  .obj .bocadillo.resuelto { border-color: #c9c9c4; color: var(--suave); animation: none; }
+  @keyframes flotar { from { transform: translateY(0); } to { transform: translateY(-4px); } }
+  .com-dentro { flex: none; font-size: 11px; color: #2b4f86; background: rgba(238,243,251,.92); border-radius: 99px; padding: 0 7px; }
+  .obj .com-dentro { margin-top: 2px; }
+  .con-abiertos { border-color: #7fa0d6; background: #eef3fb; }
+  .insignia-com { font-size: 12px; font-weight: 600; margin-left: 8px; padding: 2px 9px; border-radius: 99px; background: #eef3fb; color: #2b4f86; text-decoration: none; vertical-align: middle; }
+  .insignia-com.nuevos { background: #2b4f86; color: #fff; }
+  dialog.dlg-conversacion { width: min(640px, 94vw); max-height: 86vh; overflow: auto; padding: 0; }
+  .conversacion { padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 10px; }
+  .conversacion .cabecera-dlg { display: flex; align-items: center; gap: 10px; }
+  .conversacion .cabecera-dlg h2 { margin: 0; flex: 1; }
+  .conversacion .cerrar { border: none; background: none; font-size: 18px; padding: 4px 8px; }
+  .conversacion h3 { margin: 6px 0 0; font-size: 15px; }
+  .nota-autor { background: #fff9d6; border: 1px solid #f0e08a; border-radius: 10px; padding: 10px 12px; }
+  .nota-autor .cabecera, .mensaje .cabecera { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .nota-autor .cabecera .enlace { margin-left: auto; }
+  .nota-autor .texto, .mensaje .texto { white-space: pre-wrap; margin-top: 4px; }
+  .hilos { display: flex; flex-direction: column; gap: 10px; }
+  .hilo { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 12px; background: var(--papel); }
+  .hilo.resuelto { background: #f6f6f3; opacity: .8; }
+  .marca-resuelto { font-size: 12px; font-weight: 700; color: #2f7d4f; margin-bottom: 4px; }
+  .mensaje.respuesta, .hilo > .respuesta { margin: 8px 0 0 18px; padding-left: 12px; border-left: 3px solid #d7dfeb; }
+  .mensaje .quien { font-size: 14px; }
+  .acciones-com { display: flex; gap: 12px; margin-top: 4px; font-size: 13px; }
+  .acciones-com .enlace { font-size: 13px; }
+  .enlace.peligro { color: var(--peligro); }
+  .caja-texto textarea { width: 100%; box-sizing: border-box; }
+  .caja-texto .botones { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
   /* Construir desde el mundo */
   .obj .herramientas { position: absolute; top: -34px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 2px; padding: 3px; background: #fff;
     border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.22); opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
@@ -478,7 +520,7 @@
 
 <dialog id="dlgDesc">
   <form method="dialog" id="formDesc">
-    <h2>Descripción de la carpeta</h2>
+    <h2>📝 Nota de la carpeta</h2>
     <p class="meta" id="descCarpeta"></p>
     <textarea id="inpDesc" maxlength="300" placeholder="Ej.: Facturas de proveedores, organizadas por año"></textarea>
     <div class="botones">
@@ -940,19 +982,27 @@ function botonesGestion(p, alCambiar, alEliminar) {
 // ===== Vista: mis propuestas =====
 async function vistaMis(silencioso) {
   if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando tus propuestas…" }));
-  let propuestas, ctx;
+  let propuestas, ctx, comentarios;
   try {
-    [propuestas, ctx] = await Promise.all([
+    [propuestas, ctx, comentarios] = await Promise.all([
       rpc("mis_propuestas"),
       cargarVotosYPerfiles(),
+      rpc("mis_comentarios").catch(() => []),
     ]);
   } catch (e) { fallo(e); return; }
   if (rutaActual !== "#/mis") return;
+  const comPor = new Map(comentarios.map((c) => [c.propuesta_id, c]));
+  const insigniaCom = (p) => {
+    const c = comPor.get(p.id);
+    if (!c || !c.total) return null;
+    return el("a", { href: "#/p/" + p.id, class: "insignia-com" + (c.nuevos ? " nuevos" : ""), title: c.nuevos ? "Comentarios nuevos desde tu última visita" : "Comentarios de otras personas" },
+      c.nuevos ? `💬 ${c.nuevos} nuevo${c.nuevos === 1 ? "" : "s"}` : `💬 ${c.total}`);
+  };
 
   const filas = propuestas.map((p) => el("div", { class: "tarjeta" },
     botonVoto(p, ctx, () => vistaMis(true)),
     el("div", { class: "cuerpo" },
-      el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? el("span", { class: "etiqueta publicada", text: "Publicada" }) : null, etiquetas(p, ctx)),
+      el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? el("span", { class: "etiqueta publicada", text: "Publicada" }) : null, etiquetas(p, ctx), insigniaCom(p)),
       el("div", { class: "meta", text: "Última modificación: " + fecha(p.actualizada_en) + (p.publicada_en ? " · publicada por primera vez: " + fecha(p.publicada_en) : "") }),
       p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
       el("div", { class: "barra", style: "margin-bottom:0" }, botonesGestion(p, vistaMis, vistaMis)))));
@@ -1021,6 +1071,110 @@ function chipsReaccion(c, opts) {
     else b.disabled = true;
     return b;
   }));
+}
+
+
+// ===== Notas del autor y comentarios por carpeta =====
+// Agrupa por carpeta ("" = la propuesta en general): hilos (comentario + respuestas), abiertos y total
+function agruparComentarios(lista) {
+  const m = new Map();
+  const raiz = new Map();
+  for (const c of lista) if (!c.padre_id) raiz.set(c.id, { ...c, respuestas: [] });
+  for (const c of lista) if (c.padre_id && raiz.has(c.padre_id)) raiz.get(c.padre_id).respuestas.push(c);
+  for (const h of raiz.values()) {
+    const k = h.carpeta_id || "";
+    if (!m.has(k)) m.set(k, { hilos: [], abiertos: 0, total: 0 });
+    const g = m.get(k);
+    g.hilos.push(h); g.total += 1 + h.respuestas.length; if (!h.resuelto) g.abiertos++;
+  }
+  return m;
+}
+
+// Marcas de nota y comentarios para una carpeta (árbol y mundo). opts: { comentarios, alAbrirCarpeta }
+function marcasCarpeta(c, opts, enMundo) {
+  if (!opts.alAbrirCarpeta) return null;
+  const g = opts.comentarios && opts.comentarios.get(c.id);
+  const abrir = (ev) => { ev.stopPropagation(); opts.alAbrirCarpeta(c); };
+  const out = [];
+  if (c.descripcion) out.push(el("button", { type: "button", class: enMundo ? "posit" : "nota-btn", title: "Nota del autor: " + c.descripcion, "aria-label": "Ver la nota del autor", onclick: abrir }, "📝"));
+  if (g && g.total) out.push(el("button", { type: "button", class: (enMundo ? "bocadillo" : "com-btn") + (g.abiertos ? " abierto" : " resuelto"),
+    title: `${g.total} comentario${g.total === 1 ? "" : "s"}` + (g.abiertos ? ` · ${g.abiertos} sin resolver` : " · todos resueltos"), "aria-label": "Ver comentarios", onclick: abrir }, "💬 " + g.total));
+  else if (opts.puedeComentar) out.push(el("button", { type: "button", class: enMundo ? "reac comentar" : "com-btn vacio-com", title: "Comentar esta carpeta", "aria-label": "Comentar", onclick: abrir }, "💬"));
+  // Comentarios en subcarpetas (útil con el árbol plegado o desde fuera de un edificio)
+  if (opts.comentarios && (enMundo || opts.plegada)) {
+    const dentro = (n) => n.hijos.reduce((t, h) => t + ((opts.comentarios.get(h.id) || {}).total || 0) + dentro(h), 0);
+    const d = dentro(c);
+    if (d) out.push(el("span", { class: "com-dentro", title: `${d} comentario${d === 1 ? "" : "s"} en carpetas de dentro` }, `💬 ${d} dentro`));
+  }
+  return out;
+}
+
+// Diálogo de una carpeta (o de la propuesta en general si carpeta es null): nota del autor y conversación
+// ctx: { propuesta, usuarios, cargar() -> Promise<lista>, editarNota?(c, texto) -> Promise, alCambiar() }
+function abrirConversacion(carpeta, ctx, inicio = {}) {
+  const p = ctx.propuesta;
+  const esAutor = perfil && (p.usuario_id === perfil.id || perfil.es_admin);
+  const puedeComentar = !!(perfil && (p.publicada || esAutor) && p.id);
+  const dlg = el("dialog", { class: "dlg-conversacion" });
+  const cuerpo = el("div", { class: "conversacion" });
+  let editandoNota = !!inicio.editarNota, respondiendo = null, editando = null;
+  const quien = (uid) => { const u = ctx.usuarios[uid] || {}; return el("span", { class: "quien" }, el("strong", { text: u.nombre || "Alguien" }), u.puesto ? ` · ${u.puesto}, ${u.establecimiento}` : ""); };
+  const caja = (placeholder, valor, alEnviar, alCancelar, boton = "Enviar") => {
+    const ta = el("textarea", { rows: "3", maxlength: "2000", placeholder });
+    ta.value = valor || "";
+    const enviar = async () => { const t = ta.value.trim(); if (!t) return ta.focus(); b.disabled = true; try { await alEnviar(t); } catch (e) { fallo(e); b.disabled = false; } };
+    ta.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); enviar(); } });
+    const b = el("button", { type: "button", class: "principal", onclick: enviar }, boton);
+    setTimeout(() => ta.focus(), 0);
+    return el("div", { class: "caja-texto" }, ta, el("div", { class: "botones" }, alCancelar ? el("button", { type: "button", onclick: alCancelar }, "Cancelar") : null, b));
+  };
+  async function recargar() { ctx.lista = await ctx.cargar(); pintar(); ctx.alCambiar(); }
+  function mensaje(m, esRespuesta, hilo) {
+    const mio = perfil && (m.usuario_id === perfil.id || perfil.es_admin);
+    if (editando === m.id) return el("div", { class: "mensaje" + (esRespuesta ? " respuesta" : "") }, quien(m.usuario_id),
+      caja("", m.texto, async (t) => { await rpc("editar_comentario", { p_id: m.id, p_texto: t }); editando = null; await recargar(); }, () => { editando = null; pintar(); }, "Guardar"));
+    return el("div", { class: "mensaje" + (esRespuesta ? " respuesta" : ""), "data-id": m.id },
+      el("div", { class: "cabecera" }, quien(m.usuario_id), el("span", { class: "meta", text: " · " + fecha(m.creado_en) + (m.editado_en ? " (editado)" : "") })),
+      el("div", { class: "texto", text: m.texto }),
+      el("div", { class: "acciones-com" },
+        puedeComentar && !esRespuesta ? el("button", { type: "button", class: "enlace", onclick: () => { respondiendo = hilo.id; pintar(); } }, "↩ Responder") : null,
+        !esRespuesta && esAutor ? el("button", { type: "button", class: "enlace", onclick: async () => { try { await rpc("resolver_comentario", { p_id: m.id, p_resuelto: !m.resuelto }); await recargar(); } catch (e) { fallo(e); } } }, m.resuelto ? "↺ Reabrir" : "✓ Marcar resuelto") : null,
+        mio ? el("button", { type: "button", class: "enlace", onclick: () => { editando = m.id; pintar(); } }, "✎ Editar") : null,
+        mio ? el("button", { type: "button", class: "enlace peligro", onclick: async () => {
+          if (!confirm(esRespuesta || !hilo.respuestas.length ? "¿Eliminar este comentario?" : "¿Eliminar este comentario y sus respuestas?")) return;
+          try { await rpc("eliminar_comentario", { p_id: m.id }); await recargar(); } catch (e) { fallo(e); } } }, "🗑 Eliminar") : null));
+  }
+  function pintar() {
+    const grupo = agruparComentarios(ctx.lista).get(carpeta ? carpeta.id : "") || { hilos: [] };
+    const nota = carpeta ? el("div", { class: "nota-autor" },
+      el("div", { class: "cabecera" }, el("strong", { text: "📝 Nota del autor" }),
+        ctx.editarNota && esAutor && !editandoNota ? el("button", { type: "button", class: "enlace", onclick: () => { editandoNota = true; pintar(); } }, carpeta.descripcion ? "✎ Editar nota" : "＋ Añadir nota") : null),
+      editandoNota
+        ? caja("¿Qué va en esta carpeta? ¿Por qué está aquí?", carpeta.descripcion, async (t) => { await ctx.editarNota(carpeta, t); editandoNota = false; pintar(); ctx.alCambiar(); },
+            () => { editandoNota = false; pintar(); }, "Guardar nota")
+        : el("div", { class: "texto" + (carpeta.descripcion ? "" : " meta"), text: carpeta.descripcion || "Sin nota." })) : null;
+    cuerpo.replaceChildren(
+      el("div", { class: "cabecera-dlg" }, el("h2", { text: carpeta ? `${iconoCarpeta(carpeta.nombre, false)} ${carpeta.nombre}` : "💬 Comentarios generales" }),
+        el("button", { type: "button", class: "cerrar", "aria-label": "Cerrar", onclick: () => dlg.close() }, "✕")),
+      nota,
+      el("h3", { text: "💬 Comentarios" }),
+      grupo.hilos.length ? el("div", { class: "hilos" }, grupo.hilos.map((h) => el("div", { class: "hilo" + (h.resuelto ? " resuelto" : "") },
+        h.resuelto ? el("div", { class: "marca-resuelto", text: "✓ Resuelto" }) : null,
+        mensaje(h, false, h),
+        h.respuestas.map((r) => mensaje(r, true, h)),
+        respondiendo === h.id ? el("div", { class: "respuesta" }, caja("Escribe tu respuesta…", "", async (t) => {
+          await rpc("comentar", { p_propuesta_id: p.id, p_carpeta_id: carpeta ? carpeta.id : null, p_padre_id: h.id, p_texto: t }); respondiendo = null; await recargar(); },
+          () => { respondiendo = null; pintar(); }, "Responder")) : null)))
+        : el("p", { class: "meta", text: p.id ? "Todavía no hay comentarios." : "Guarda la propuesta para poder recibir comentarios." }),
+      puedeComentar ? el("div", { class: "nuevo-comentario" }, caja(carpeta ? `Comenta algo sobre «${carpeta.nombre}»…` : "Comenta algo sobre la propuesta en general…", "",
+        async (t) => { await rpc("comentar", { p_propuesta_id: p.id, p_carpeta_id: carpeta ? carpeta.id : null, p_padre_id: null, p_texto: t }); await recargar(); aviso("Comentario enviado"); }))
+        : p.id && !p.publicada ? el("p", { class: "meta", text: "Se podrá comentar cuando la propuesta esté publicada." }) : null);
+  }
+  dlg.append(cuerpo);
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  pintar();
+  dlg.showModal();
 }
 
 // ===== Vista ciudad: cada carpeta principal es un edificio y sus subcarpetas, las plantas =====
@@ -1171,6 +1325,8 @@ function objeto(c, opts) {
   else { const ins = insigniaReacciones(c, opts); if (ins) o.append(ins); }
   if (crece) o.append(el("span", { class: "globo-crece", text: "⬆ " + N.nombre }));
   o.dataset.nivel = nivel;
+  const marcas = marcasCarpeta(c, opts, true);
+  if (marcas) { const sitio = o.querySelector(".reacciones"); marcas.forEach((m) => (m.classList.contains("comentar") && sitio ? sitio.append(m) : o.append(m))); }
   if (opts.recientes && opts.recientes.has(c.id)) o.classList.add("aparece");
   // Más 👍 que ✂️: se ve cuidado; más ✂️: desordenado
   if (opts.reacciones) {
@@ -1185,6 +1341,7 @@ function objeto(c, opts) {
     o.append(el("div", { class: "herramientas" },
       herr("＋", `Crear una carpeta dentro de «${c.nombre}»`, () => E.crear(c), "mas-obj"),
       herr("✎", "Renombrar", () => E.renombrar(c)),
+      herr("📝", c.descripcion ? "Editar la nota" : "Añadir una nota", () => E.nota(c)),
       herr(vertical ? "▲" : "◀", vertical ? "Subir (antes en el árbol)" : "Mover antes (a la izquierda)", () => E.mover(c, -1)),
       herr(vertical ? "▼" : "▶", vertical ? "Bajar (después en el árbol)" : "Mover después (a la derecha)", () => E.mover(c, 1)),
       herr("⤴", "Sacar un nivel (al sitio de fuera)", () => E.sacar(c)),
@@ -1353,6 +1510,7 @@ function arbolLectura(lista, cerradas, opts = {}, nivel = 0) {
       caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }),
       el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
       c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }),
+      marcasCarpeta(c, { ...opts, plegada: tieneHijos && !abierta }, false),
       opts.reacciones ? chipsReaccion(c, opts) : null));
     if (tieneHijos && abierta) li.append(arbolLectura(c.hijos, cerradas, opts, nivel + 1));
     ul.append(li);
@@ -1372,12 +1530,13 @@ function arbolComoTexto(lista, prefijo = "") {
 async function vistaPropuesta(id, silencioso) {
   const ruta = rutaActual;
   if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuesta…" }));
-  let p, ctx, reacs, base = null;
+  let p, ctx, reacs, coms, base = null;
   try {
-    [p, ctx, reacs] = await Promise.all([
+    [p, ctx, reacs, coms] = await Promise.all([
       rpc("obtener_propuesta", { p_id: id }).then((r) => r[0] || null),
       cargarVotosYPerfiles(),
       leer("reacciones?select=carpeta_id,usuario_id,tipo&propuesta_id=eq." + encodeURIComponent(id)),
+      rpc("comentarios_de", { p_propuesta_id: id }).catch(() => []),
     ]);
     if (p && p.basada_en) base = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0] || null;
   } catch (e) { fallo(e); return; }
@@ -1388,8 +1547,20 @@ async function vistaPropuesta(id, silencioso) {
   const cerradas = new Set();
   const panel = el("div", { class: "panel" });
   const resumenReac = el("span", { class: "meta" });
+  if (perfil && p.usuario_id === perfil.id) rpc("marcar_visto", { p_propuesta_id: p.id }).catch(() => {});
+  // Notas y comentarios
+  const conversacion = {
+    propuesta: p, usuarios: ctx.usuarios, lista: coms,
+    cargar: () => rpc("comentarios_de", { p_propuesta_id: p.id }),
+    editarNota: async (c, texto) => { await rpc("editar_nota", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_texto: texto }); c.descripcion = texto; },
+    alCambiar: () => { coms = conversacion.lista; opts.comentarios = agruparComentarios(coms); pintarArbol(); },
+  };
+  const botonGenerales = el("button");
   const opts = {
     repintar: () => pintarArbol(),
+    comentarios: agruparComentarios(coms),
+    puedeComentar: p.publicada || puedeModificar(p),
+    alAbrirCarpeta: (c) => abrirConversacion(c, conversacion),
     usuarios: ctx.usuarios,
     reacciones: agruparReacciones(reacs),
     alReaccionar: p.publicada ? async (c, tipo) => {
@@ -1416,12 +1587,16 @@ async function vistaPropuesta(id, silencioso) {
       : arbolLectura(arbol, cerradas, opts));
     botonesArbol.style.display = ciudad ? "none" : "contents";
     selector.replaceWith(selector = selectorVista(pintarArbol));
+    const g = opts.comentarios.get("") || { total: 0, abiertos: 0 };
+    botonGenerales.textContent = "💬 Comentarios generales" + (g.total ? ` (${g.total})` : "");
+    botonGenerales.classList.toggle("con-abiertos", g.abiertos > 0);
     const n = reacs.length;
     resumenReac.textContent = p.publicada
-      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (ciudad ? "Haz clic en un objeto para acercarte. Pasa el ratón por encima para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra." : "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra.")
+      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (coms.length ? `${coms.length} comentario${coms.length === 1 ? "" : "s"}. ` : "") + "Usa 💬 para comentar cualquier carpeta. " + (ciudad ? "Haz clic en un objeto para acercarte. Pasa el ratón por encima para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra." : "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra.")
       : "";
   }
   let selector = el("span");
+  botonGenerales.addEventListener("click", () => abrirConversacion(null, conversacion));
   pintarArbol();
 
   app.replaceChildren(
@@ -1441,6 +1616,7 @@ async function vistaPropuesta(id, silencioso) {
       el("button", { onclick: () => elegirParaComparar(p) }, "⇆ Comparar con…"),
       selector,
       botonesArbol,
+      botonGenerales,
       el("button", { class: "derecha", onclick: async () => {
         try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
         catch { aviso("No se pudo copiar", true); }
@@ -1702,7 +1878,7 @@ async function vistaEditor(id) {
         if (!p || !puedeModificar(p)) { app.replaceChildren(el("p", { class: "vacio", text: "No puedes editar esta propuesta." })); return; }
         let basadaTitulo = null;
         if (p.basada_en) { const b = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0]; basadaTitulo = b && b.titulo; }
-        editor = { id: p.id, titulo: p.titulo, explicacion: p.explicacion, arbol: normalizar(p.estructura), basada_en: p.basada_en, basada_titulo: basadaTitulo, publicada: p.publicada };
+        editor = { id: p.id, titulo: p.titulo, explicacion: p.explicacion, arbol: normalizar(p.estructura), basada_en: p.basada_en, basada_titulo: basadaTitulo, publicada: p.publicada, usuario_id: p.usuario_id };
         editorSucio = false;
       } catch (e) { fallo(e); return; }
       if (rutaActual !== ruta) return;
@@ -1721,6 +1897,19 @@ async function vistaEditor(id) {
   const momentosNuevo = new Map();
   const estadoPrevia = { visto: true };
   const previa = el("div", { class: "previa" });
+  // Notas y comentarios (los comentarios solo existen si la propuesta ya está guardada)
+  const conversacionEd = {
+    propuesta: { id: editor.id, usuario_id: editor.usuario_id || (perfil && perfil.id), publicada: editor.publicada },
+    usuarios: {}, lista: [],
+    cargar: () => editor.id ? rpc("comentarios_de", { p_propuesta_id: editor.id }) : Promise.resolve([]),
+    editarNota: async (c, texto) => { c.descripcion = texto; cambio(); },
+    alCambiar: () => { optsComentarios.comentarios = agruparComentarios(conversacionEd.lista); pintar(); },
+  };
+  const optsComentarios = { comentarios: new Map(), puedeComentar: !!editor.id, alAbrirCarpeta: (c) => abrirConversacion(c, conversacionEd) };
+  if (editor.id) Promise.all([conversacionEd.cargar(), leer("usuarios?select=id,nombre,puesto,establecimiento")]).then(([lista, us]) => {
+    conversacionEd.lista = lista; conversacionEd.usuarios = Object.fromEntries(us.map((u) => [u.id, u]));
+    if (rutaActual === ruta && lista.length) conversacionEd.alCambiar();
+  }).catch(() => {});
   const panelArbol = el("div", { class: "columna-arbol" });
   const zonaEdicion = el("div", { class: "zona-edicion" }, panelArbol, previa);
 
@@ -1769,6 +1958,7 @@ async function vistaEditor(id) {
   }
   const editarMundo = {
     crear: crearDesdeMundo,
+    nota: (c) => abrirConversacion(c, conversacionEd, { editarNota: true }),
     async renombrar(c) {
       const nombre = await pedirTexto("Renombrar carpeta", null, c.nombre, "Guardar");
       if (!nombre || nombre === c.nombre) return;
@@ -1879,6 +2069,8 @@ async function vistaEditor(id) {
       f.append(el("span", { class: "nombre", title: "Haz clic para renombrar", text: c.nombre, onclick: () => { editandoId = c.id; pintar(); } }));
       if (c.hijos.length) { const N = NIVELES[nivelesPrevios.get(c.id) ?? nivelDe(c)]; f.append(el("span", { class: "nivel" + (crecidos.has(c.id) ? " crece" : ""), title: "Así se verá en el mundo", text: N.emoji + " " + N.nombre })); }
       f.append(c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }));
+      const marcas = marcasCarpeta(c, optsComentarios, false);
+      if (marcas) f.append(...marcas);
     }
 
     const accion = (texto, titulo, fn, cls) => el("button", { type: "button", title: titulo, "aria-label": titulo, class: cls, text: texto, onclick: fn });
@@ -1895,7 +2087,7 @@ async function vistaEditor(id) {
       }),
       accion("▦", "Plantillas", () => menuPlantillas(c)),
       accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
-      accion("ℹ", "Descripción", () => editarDescripcion(c, cambio)),
+      accion("📝", "Nota del autor", () => editarDescripcion(c, cambio)),
       accion("↑", "Subir", () => ops.subir(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
       accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
       accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
@@ -1964,8 +2156,8 @@ async function vistaEditor(id) {
     if (localStorage.getItem("dc_previa") === "1") {
       const recientes = new Set([...momentosNuevo].filter(([, t]) => ahora - t < 1500).map(([id]) => id));
       previa.replaceChildren(el("h2", { text: "🌍 Vista previa del mundo" }),
-        el("p", { class: "meta", text: "Pasa el ratón por un objeto para crear dentro (＋), renombrar (✎), moverlo (◀ ▶ ⤴) o eliminarlo (🗑). Arrástralo sobre otro para meterlo dentro, o sobre las migas para llevarlo a ese sitio." }),
-        vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, editar: editarMundo }));
+        el("p", { class: "meta", text: "Pasa el ratón por un objeto para crear dentro (＋), renombrar (✎), poner una nota (📝), moverlo (◀ ▶ ⤴) o eliminarlo (🗑). Arrástralo sobre otro para meterlo dentro, o sobre las migas para llevarlo a ese sitio." }),
+        vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, editar: editarMundo, ...optsComentarios }));
     } else previa.replaceChildren();
     contador.textContent = contarCarpetas(arbol) + " carpetas";
     panel.replaceChildren(
