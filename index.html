@@ -700,6 +700,21 @@
   .vida .spr, .planta-deco .spr { display: block; height: 52px; width: auto; }
   .dibujos-3d .vida.lampara, .dibujos-3d .vida.dispensador, .dibujos-3d .escena .cuadro, .dibujos-3d .piso::before { display: none; }
   @media (prefers-reduced-motion: reduce) { .persona3d .anda { animation: none !important; } }
+
+  /* ===== Ver una propuesta: árbol y mundo lado a lado ===== */
+  .lado-a-lado { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 22px; align-items: start; }
+  .lado-a-lado > .panel { margin: 0; }
+  .lado-a-lado .lado-mundo { position: sticky; top: 76px; max-height: calc(100vh - 88px); overflow: auto; }
+  .lado-a-lado .escena:not(.esc-barrio):not(.esc-interior) > .objetos { zoom: 1; }
+  @media (max-width: 1000px) { .lado-a-lado { grid-template-columns: minmax(0, 1fr); } .lado-a-lado .lado-mundo { position: static; max-height: none; } }
+  @media (max-width: 600px) { .arbol .fila { flex-wrap: wrap; } .panel { overflow-x: auto; } }
+  .arbol .nombre.ir-mundo { all: unset; cursor: pointer; font: inherit; font-weight: 600; border-radius: 5px; padding: 0 3px; margin: 0 -3px; }
+  .arbol .nombre.ir-mundo:hover { color: var(--acento-osc); text-decoration: underline; text-underline-offset: 3px; }
+  .arbol .nombre.ir-mundo:focus-visible { outline: 2px solid var(--acento); }
+  .arbol .fila.en-mundo { background: color-mix(in srgb, var(--acento) 12%, transparent); box-shadow: inset 3px 0 0 var(--acento); border-radius: 6px; }
+  .obj.resaltado > :first-child { animation: resaltar 0.8s ease-in-out 3; }
+  @keyframes resaltar { 50% { transform: translateY(-8px) scale(1.06); filter: drop-shadow(0 0 10px rgba(34, 103, 90, .8)); } }
+  @media (prefers-reduced-motion: reduce) { .obj.resaltado > :first-child { animation: none; outline: 3px solid var(--acento); outline-offset: 4px; } }
 </style>
 </head>
 <body>
@@ -1373,15 +1388,27 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
 }
 
 // ===== Vista ciudad: cada carpeta principal es un edificio y sus subcarpetas, las plantas =====
-let modoVista = localStorage.getItem("dc_vista") || "arbol";
+let modoVista = localStorage.getItem("dc_vista2") || "ambos";
 
-function selectorVista(alCambiar) {
-  const boton = (modo, texto) => el("button", {
-    type: "button", class: modoVista === modo ? "activo" : null,
-    onclick: () => { modoVista = modo; localStorage.setItem("dc_vista", modo); alCambiar(); },
+function selectorVista(alCambiar, conAmbos) {
+  // Donde no caben los dos (comparar), «los dos» se ve como árbol
+  const actual = !conAmbos && modoVista === "ambos" ? "arbol" : modoVista;
+  const boton = (modo, texto, titulo) => el("button", {
+    type: "button", class: actual === modo ? "activo" : null, title: titulo || null,
+    onclick: () => { modoVista = modo; localStorage.setItem("dc_vista2", modo); alCambiar(); },
   }, texto);
-  const s = el("span", { class: "selector-vista" }, boton("arbol", "🌳 Árbol"), boton("ciudad", "🏙️ Mundo"));
-  return s;
+  return el("span", { class: "selector-vista" },
+    conAmbos ? boton("ambos", "🌳🏙️ Los dos", "Árbol y mundo uno al lado del otro") : null,
+    boton("arbol", "🌳 Árbol"), boton("ciudad", "🏙️ Mundo"));
+}
+// Ids de las carpetas que hay que abrir para llegar a «id» (sin incluirla)
+function antepasados(lista, id, camino = []) {
+  for (const c of lista) {
+    if (c.id === id) return camino;
+    const r = antepasados(c.hijos, id, [...camino, c.id]);
+    if (r) return r;
+  }
+  return null;
 }
 
 // Suma de reacciones de una carpeta y todo lo que tiene dentro: { bien, duda, sobra }
@@ -1663,12 +1690,18 @@ function vistaCiudad(arbol, opts) {
       b.addEventListener("dragleave", () => b.classList.remove("soltar-aqui"));
       b.addEventListener("drop", (ev) => { ev.preventDefault(); b.classList.remove("soltar-aqui"); const id = ev.dataTransfer.getData("text/x-carpeta"); if (id) opts.editar.soltar(id, b.dataset.destino || null); });
     });
+    if (opts.alNavegar) opts.alNavegar(estado.ruta);
     cont.replaceChildren(migas,
       el("div", { class: "marco-escena" }, escena(lista, { ...opts, tope, tonoFijo: tono, titulo: actual ? actual.nombre : null, animacion, alAbrir: entrar,
         alCrearAqui: opts.editar ? () => opts.editar.crear(actual || null) : null })),
       el("p", { class: "meta ayuda-mundo", text: nodos.length
         ? "Clic en un objeto para acercarte. «Alejarse» o las migas para volver."
         : "Cada carpeta se dibuja según lo que tiene dentro: 📁 carpeta → 📚 estantería → 🗄️ archivador → 🚪 oficina → 🏬 planta → 🏢 edificio. Clic para acercarte." }));
+    if (estado.resaltar) {
+      const o = cont.querySelector(`.escena .obj[data-id="${CSS.escape(estado.resaltar)}"]`);
+      estado.resaltar = null;
+      if (o) { o.classList.add("resaltado"); setTimeout(() => o.classList.remove("resaltado"), 2400); }
+    }
   };
   // Coloca la transición justo encima de la escena, relativa al contenedor del mundo
   const posicionSobre = (e) => { const r = e.getBoundingClientRect(), b = cont.getBoundingClientRect();
@@ -1748,7 +1781,8 @@ function arbolLectura(lista, cerradas, opts = {}, nivel = 0) {
       onclick: () => { if (abierta) cerradas.add(c.id); else cerradas.delete(c.id); opts.repintar ? opts.repintar() : null; } });
     li.append(el("div", { class: "fila" + (opts.marcas && opts.marcas.get(c.id) ? " " + opts.marcas.get(c.id) : ""), "data-id": c.id },
       caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }),
-      el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
+      opts.alElegir ? el("button", { type: "button", class: "nombre ir-mundo", title: "Verla en el mundo", text: c.nombre, onclick: () => opts.alElegir(c) })
+        : el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
       c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }),
       marcasCarpeta(c, { ...opts, plegada: tieneHijos && !abierta }, false),
       opts.reacciones ? chipsReaccion(c, opts) : null));
@@ -1819,20 +1853,35 @@ async function vistaPropuesta(id, silencioso) {
   const botonesArbol = el("span", { style: "display:contents" },
     el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
     el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"));
+  // Árbol y mundo a la vez: clic en el árbol lleva al mundo; en el árbol se marca dónde está el mundo
+  const marcarEnArbol = (ruta) => {
+    panel.querySelectorAll(".fila.en-mundo").forEach((f) => f.classList.remove("en-mundo"));
+    const id = ruta[ruta.length - 1];
+    if (id) { const f = panel.querySelector(`.arbol .fila[data-id="${CSS.escape(id)}"]`); if (f) f.classList.add("en-mundo"); }
+  };
+  const irEnMundo = (c) => {
+    const camino = antepasados(arbol, c.id) || [];
+    estadoCiudad.ruta = c.hijos.length ? [...camino, c.id] : camino;
+    estadoCiudad.resaltar = c.hijos.length ? null : c.id;
+    pintarArbol();
+  };
   function pintarArbol() {
-    const ciudad = modoVista === "ciudad";
-    panel.className = ciudad ? "" : "panel";
+    const ciudad = modoVista === "ciudad", ambos = modoVista === "ambos";
+    panel.className = ciudad || ambos ? "" : "panel";
     panel.replaceChildren(!arbol.length ? el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." })
       : ciudad ? vistaCiudad(arbol, { ...opts, estado: estadoCiudad, alReaccionar: opts.alReaccionar })
+      : ambos ? el("div", { class: "lado-a-lado" },
+          el("div", { class: "panel" }, arbolLectura(arbol, cerradas, { ...opts, alElegir: irEnMundo })),
+          el("div", { class: "lado-mundo" }, vistaCiudad(arbol, { ...opts, estado: estadoCiudad, alReaccionar: opts.alReaccionar, alNavegar: (r) => setTimeout(() => marcarEnArbol(r)) })))
       : arbolLectura(arbol, cerradas, opts));
     botonesArbol.style.display = ciudad ? "none" : "contents";
-    selector.replaceWith(selector = selectorVista(pintarArbol));
+    selector.replaceWith(selector = selectorVista(pintarArbol, true));
     const g = opts.comentarios.get("") || { total: 0, abiertos: 0 };
     botonGenerales.textContent = "💬 Comentarios generales" + (g.total ? ` (${g.total})` : "");
     botonGenerales.classList.toggle("con-abiertos", g.abiertos > 0);
     const n = reacs.length;
     resumenReac.textContent = p.publicada
-      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (coms.length ? `${coms.length} comentario${coms.length === 1 ? "" : "s"}. ` : "") + "Usa 💬 para comentar cualquier carpeta. " + (ciudad ? "Haz clic en un objeto para acercarte. Pasa el ratón por encima para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra." : "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra.")
+      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (coms.length ? `${coms.length} comentario${coms.length === 1 ? "" : "s"}. ` : "") + "Usa 💬 para comentar cualquier carpeta. " + (ambos ? "Clic en el nombre de una carpeta para verla en el mundo. " : "") + (ciudad || ambos ? "Haz clic en un objeto para acercarte. Pasa el ratón por encima para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra." : "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra.")
       : "";
   }
   let selector = el("span");
