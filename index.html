@@ -1481,9 +1481,9 @@ function insigniaReacciones(c, opts) {
 }
 
 // ===== Dibujos 3D (packs CC0 de Kenney, renderizados con la misma luz) =====
-// Muestra: ?dibujos=3d los activa y ?dibujos=clasicos vuelve a los de siempre (se recuerda en este navegador)
+// Por defecto, dibujos 3D. ?dibujos=clasicos vuelve a los de antes y ?dibujos=3d a estos (se recuerda en este navegador)
 const DIBUJOS_3D = (() => {
-  try { const q = new URLSearchParams(location.search).get("dibujos"); if (q) localStorage.setItem("dibujos", q); return localStorage.getItem("dibujos") === "3d"; }
+  try { const q = new URLSearchParams(location.search).get("dibujos"); if (q) localStorage.setItem("dibujos", q); return localStorage.getItem("dibujos") !== "clasicos"; }
   catch { return false; }
 })();
 document.documentElement.classList.toggle("dibujos-3d", DIBUJOS_3D);
