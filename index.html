@@ -301,15 +301,15 @@
   .transicion { position: absolute; z-index: 6; display: flex; overflow: hidden; border-radius: var(--radio); pointer-events: none; opacity: 0; transition: opacity .3s ease-in; }
   .transicion.visible { opacity: 1; }
   .transicion .hoja { flex: 1; position: relative; transition: transform .6s cubic-bezier(.6,.05,.3,1); }
-  .transicion.abre .hoja:first-of-type { transform: translateX(-100%); }
-  .transicion.abre .hoja:last-of-type { transform: translateX(100%); }
+  .transicion.abre .hoja.izq { transform: translateX(-100%); }
+  .transicion.abre .hoja.der { transform: translateX(100%); }
   .transicion .letrero { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; background: #22272c; color: #ffd36b; font: 700 15px/1 ui-monospace, monospace;
     padding: 6px 14px; border-radius: 6px; white-space: nowrap; transition: opacity .25s; }
   .transicion.abre .letrero { opacity: 0; }
   .t-puerta-cristal { background: #3f4a52; padding: 14px 14px 0; gap: 4px; }
   .t-puerta-cristal .hoja { background: linear-gradient(115deg, rgba(190,225,245,.95), rgba(140,190,220,.9) 40%, rgba(210,236,250,.95) 60%, rgba(150,200,228,.9)); border: 6px solid #2c343a; }
   .t-puerta-cristal .hoja::after { content: ""; position: absolute; top: 50%; width: 6px; height: 60px; margin-top: -30px; background: #cfd5da; border-radius: 3px; }
-  .t-puerta-cristal .hoja:first-of-type::after { right: 10px; } .t-puerta-cristal .hoja:last-of-type::after { left: 10px; }
+  .t-puerta-cristal .hoja.izq::after { right: 10px; } .t-puerta-cristal .hoja.der::after { left: 10px; }
   .t-ascensor { background: #8a9198; padding: 54px 40px 0; gap: 2px; }
   .t-ascensor .hoja { background: linear-gradient(90deg, #c3c9ce, #e5e9ec 45%, #b6bdc3); box-shadow: inset 0 0 0 1px #9aa1a7; }
   .t-ascensor .letrero { top: 12px; }
@@ -318,12 +318,12 @@
   .t-puerta-madera { background: #efe6d6; padding: 18px 34% 0; }
   .t-puerta-madera .hoja { background: repeating-linear-gradient(90deg, #8b5a2b 0 30px, #80522a 30px 33px); border: 6px solid #5e3b1c; border-bottom: none; transform-origin: left center; transition: transform .6s ease-in-out; }
   .t-puerta-madera .hoja::after { content: ""; position: absolute; right: 16px; top: 50%; width: 12px; height: 12px; border-radius: 50%; background: #f1c40f; box-shadow: 0 1px 2px rgba(0,0,0,.4); }
-  .t-puerta-madera.abre .hoja:first-of-type { transform: perspective(700px) rotateY(-80deg); }
+  .t-puerta-madera.abre .hoja.izq { transform: perspective(700px) rotateY(-80deg); }
   .t-cajon { background: #6d7782; padding: 10px; }
   .t-cajon .hoja { background: linear-gradient(#d3dbe2, #bcc6cf); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
   .t-cajon .hoja::after { content: ""; width: 120px; height: 14px; border-radius: 7px; background: #6d7782; }
   .t-cajon .hoja small { background: #fff; border: 1px solid #999; padding: 3px 12px; font-size: 15px; font-weight: 700; }
-  .t-cajon.abre .hoja:first-of-type { transform: translateY(110%) scale(1.1); }
+  .t-cajon.abre .hoja.izq { transform: translateY(110%) scale(1.1); }
   @media (prefers-reduced-motion: reduce) { .transicion, .transicion .hoja { transition-duration: .01s !important; } }
   /* Vida: personas, coches, luces */
   .vida { position: absolute; z-index: 0; pointer-events: none; font-size: 26px; line-height: 1; }
@@ -2094,7 +2094,7 @@ function vistaCiudad(arbol, opts) {
       const letrero = tipo === "ascensor" ? el("span", { class: "letrero" }, el("b", { text: piso && piso.querySelector(".num-piso").textContent === "PB" ? "● " : "▲ " }), piso ? piso.querySelector(".num-piso").textContent + " · " + c.nombre : c.nombre)
         : tipo === "puerta-cristal" ? el("span", { class: "letrero", text: "🏢 " + c.nombre }) : null;
       t = el("div", { class: "transicion t-" + tipo, style: posicionSobre(esc) },
-        letrero, el("span", { class: "hoja" }, tipo === "cajon" ? el("small", { text: c.nombre }) : null), tipo === "cajon" || tipo === "puerta-madera" ? null : el("span", { class: "hoja" }));
+        letrero, el("span", { class: "hoja izq" }, tipo === "cajon" ? el("small", { text: c.nombre }) : null), tipo === "cajon" || tipo === "puerta-madera" ? null : el("span", { class: "hoja der" }));
       cont.append(t);
       requestAnimationFrame(() => t.classList.add("visible"));
     }
