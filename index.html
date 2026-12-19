@@ -791,8 +791,57 @@
   .obj > .teams.t-compartida { background: rgba(255,255,255,.9); }
   .obj > .teams.con-aviso { box-shadow: inset 0 0 0 1.5px #d99a1e, 0 1px 2px rgba(0,0,0,.12); }
 
+
+  /* ===== Ayuda y recorridos ===== */
+  .btn-ayuda { --alto: 2px; padding: 5px 11px; font-size: 14px; border-radius: 10px; }
+  .rec-capa { position: fixed; inset: 0; z-index: 2000; }
+  .rec-foco { position: fixed; z-index: 2001; border-radius: 14px; pointer-events: none;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--laton) 85%, white), 0 0 0 9999px rgba(10, 20, 22, .58);
+    transition: left .35s cubic-bezier(.3,.7,.2,1), top .35s cubic-bezier(.3,.7,.2,1), width .35s cubic-bezier(.3,.7,.2,1), height .35s cubic-bezier(.3,.7,.2,1); }
+  .rec-foco::after { content: ""; position: absolute; inset: -4px; border-radius: 16px; border: 3px solid var(--laton); animation: latidoFoco 1.6s ease-out infinite; }
+  .rec-foco.centro { left: 50%; top: 50%; width: 0; height: 0; box-shadow: 0 0 0 9999px rgba(10, 20, 22, .58); }
+  .rec-foco.centro::after { display: none; }
+  @keyframes latidoFoco { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(1.08); } }
+  .rec-globo { position: fixed; z-index: 2002; width: min(380px, calc(100vw - 20px)); background: var(--papel); color: var(--tinta); border-radius: 18px; padding: 16px 18px 14px;
+    box-shadow: 0 6px 0 var(--canto), 0 24px 60px rgba(0, 0, 0, .35); border: 1px solid var(--borde); transition: left .3s, top .3s; }
+  .rec-globo.entra { animation: globoEntra .3s cubic-bezier(.3,1.4,.5,1); }
+  .rec-globo.sacude { animation: noPuede .35s; }
+  @keyframes globoEntra { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+  .rec-globo h3 { margin: 6px 0 4px; font-size: 18px; }
+  .rec-globo p { margin: 0 0 12px; color: var(--suave); line-height: 1.5; }
+  .rec-paso { display: flex; align-items: center; gap: 5px; }
+  .rec-paso .punto { width: 7px; height: 7px; border-radius: 99px; background: var(--borde); transition: width .25s, background .25s; }
+  .rec-paso .punto.hecho { background: color-mix(in srgb, var(--acento) 55%, var(--papel)); }
+  .rec-paso .punto.actual { width: 20px; background: var(--acento); }
+  .rec-cuenta { margin-left: auto; font-size: 12px; color: var(--suave); }
+  .rec-botones { display: flex; gap: 8px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+  .rec-botones .rec-saltar { margin-right: auto; color: var(--suave); }
+  .dlg-ayuda { width: min(680px, 94vw); max-height: 88vh; }
+  .ayuda-cabecera { display: flex; align-items: center; justify-content: space-between; }
+  .ayuda-cabecera h2 { margin: 0; }
+  .ayuda-acciones { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
+  .guias { display: grid; gap: 8px; }
+  .guia { border: 1px solid var(--borde); border-radius: 12px; background: color-mix(in srgb, var(--fondo) 50%, var(--papel)); }
+  .guia summary { cursor: pointer; padding: 10px 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; list-style: none; }
+  .guia summary::-webkit-details-marker { display: none; }
+  .guia summary::after { content: "▸"; margin-left: auto; color: var(--suave); transition: transform .2s; }
+  .guia[open] summary::after { transform: rotate(90deg); }
+  .guia-icono { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; background: var(--papel); box-shadow: 0 2px 0 var(--canto); }
+  .guia-cuerpo { padding: 0 16px 12px 54px; }
+  .guia[open] .guia-cuerpo { animation: desplegar .2s ease-out; }
+  .guia-cuerpo p { margin: 0 0 8px; }
+  .guia-cuerpo ul { margin: 0 0 8px; padding-left: 18px; }
+  .guia-cuerpo li { margin: 2px 0; }
+  .muestrame { margin-top: 4px; }
+  .aviso-practica { background: var(--laton-claro); border: 1px dashed var(--laton); border-radius: 12px; padding: 10px 14px; margin: 6px 0 14px; }
+  .grupo-deshacer { display: inline-flex; gap: 4px; }
+  .grupo-deshacer button:disabled { opacity: .45; cursor: default; }
+  div.vacio p { margin: 0 0 8px; }
+  @media (prefers-reduced-motion: reduce) { .rec-foco, .rec-globo { transition: none; } .rec-foco::after, .rec-globo.entra, .rec-globo.sacude { animation: none; } }
+  :root[data-tema="oscuro"] .aviso-practica { background: #2e2a14; border-color: #8a6d2c; }
   /* ===== Tema oscuro (claro / oscuro / el del sistema) ===== */
-  #tema { margin-left: auto; }
+  #btnAyuda { margin-left: auto; }
+  #btnAyuda + #tema { margin-left: 6px; }
   header #tema + .usuario { margin-left: 4px; }
   @media (max-width: 1250px) { header .sub { display: none; } }
   :root[data-tema="oscuro"] .panel > ul.arbol > li > .fila .nombre { color: color-mix(in srgb, var(--tono) 45%, white); }
@@ -865,6 +914,7 @@
   <a class="marca" href="#/">📁 Diseñador de Carpetas</a>
   <span class="sub">Propón y vota cómo organizamos nuestros archivos</span>
   <nav id="menu"></nav>
+  <button type="button" id="btnAyuda" class="btn-ayuda" title="Ayuda: guías, recorrido y ejemplo para practicar">❓ Ayuda</button>
   <span id="tema"></span>
   <span class="usuario" id="usuario"></span>
 </header>
@@ -1204,6 +1254,7 @@ async function vistaUsuarios() {
 
 // ===== Enrutado =====
 let editorSucio = false;
+let editorFresco = false; // recién abierto desde otro editor (p. ej. «Convertir en propuesta de verdad»)
 let rutaActual = null;
 
 async function enrutar() {
@@ -1213,7 +1264,9 @@ async function enrutar() {
     editorSucio = false;
     localStorage.removeItem("dc_editor");
   }
-  if (rutaActual && rutaActual.startsWith("#/editor") && h !== rutaActual) editor = null;
+  if (rutaActual && (rutaActual.startsWith("#/editor") || rutaActual === "#/practica") && h !== rutaActual) {
+    if (editorFresco) editorFresco = false; else { editor = null; accionesEditor = null; }
+  }
   rutaActual = h;
   app.classList.remove("entra"); void app.offsetWidth; app.classList.add("entra");
   pintarCabecera();
@@ -1225,6 +1278,7 @@ async function enrutar() {
   if (h.startsWith("#/p/")) return vistaPropuesta(decodeURIComponent(h.slice(4)));
   if (h.startsWith("#/comparar/")) { const [x, y] = h.slice(11).split("/"); return vistaComparar(decodeURIComponent(x), decodeURIComponent(y)); }
   if (h.startsWith("#/editor/")) return vistaEditor(decodeURIComponent(h.slice(9)));
+  if (h === "#/practica") return editor && editor.practica ? vistaEditor("nueva") : abrirPractica();
   if (h.startsWith("#/t/")) return vistaLista(false, decodeURIComponent(h.slice(4)));
   return vistaTematicas();
 }
@@ -1354,7 +1408,8 @@ async function vistaLista(silencioso, tematicaId) {
       el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null, tematica && tematica.id) }, tematica ? "＋ Nueva propuesta en esta temática" : "＋ Nueva propuesta desde cero"),
       tematica && puedeCambiarTematica(tematica) ? botonesTematica(tematica, recargar, () => (location.hash = "#/")) : null,
       el("span", { class: "derecha" }, selOrden)),
-    ...(tarjetas.length ? tarjetas : [el("p", { class: "vacio", text: tematica ? "Todavía no hay propuestas publicadas en esta temática. ¡Crea la primera!" : "Todavía no hay propuestas publicadas. ¡Crea la primera!" })]));
+    ...(tarjetas.length ? tarjetas : [el("div", { class: "vacio" }, el("p", { text: tematica ? "Todavía no hay propuestas publicadas en esta temática." : "Todavía no hay propuestas publicadas." }),
+      el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null, tematica && tematica.id) }, "＋ Crear la primera"))]));
 }
 
 // ===== Temáticas: primero el tema, dentro sus propuestas =====
@@ -1476,7 +1531,7 @@ async function vistaTematicas(silencioso) {
     const suyas = propuestas.filter((p) => p.tematica_id === t.id);
     const mejor = [...suyas].sort((a, b) => votos(b.id) - votos(a.id) || b.publicada_en.localeCompare(a.publicada_en))[0];
     const autor = ctx.usuarios[t.usuario_id];
-    return el("div", { class: "tarjeta tarjeta-tematica" },
+    return el("div", { class: "tarjeta tarjeta-tematica", "data-tour": "tematica" },
       el("a", { class: "icono-tematica", href: "#/t/" + t.id, "aria-hidden": "true", tabindex: "-1", text: "🗂️" }),
       el("div", { class: "cuerpo" },
         el("h3", {}, el("a", { href: "#/t/" + t.id, text: t.nombre })),
@@ -1485,12 +1540,12 @@ async function vistaTematicas(silencioso) {
         mejor && votos(mejor.id) ? el("div", { class: "meta lider" }, "🥇 Va ganando: ", el("a", { href: "#/p/" + mejor.id, text: mejor.titulo }), ` (${votos(mejor.id)} voto${votos(mejor.id) === 1 ? "" : "s"})`)
           : suyas.length ? el("div", { class: "meta lider" }, "Aún sin votos") : null,
         el("div", { class: "barra", style: "margin-bottom:0" },
-          suyas.length ? el("button", { type: "button", class: "desplegar" + (tematicasAbiertas.has(t.id) ? " activo" : ""), "aria-expanded": String(tematicasAbiertas.has(t.id)), onclick: () => {
+          suyas.length ? el("button", { type: "button", "data-tour": "desplegar", class: "desplegar" + (tematicasAbiertas.has(t.id) ? " activo" : ""), "aria-expanded": String(tematicasAbiertas.has(t.id)), onclick: () => {
             if (tematicasAbiertas.has(t.id)) tematicasAbiertas.delete(t.id); else tematicasAbiertas.add(t.id);
             pintar();
           } }, (tematicasAbiertas.has(t.id) ? "▾ Ocultar propuestas" : "▸ Ver propuestas") + ` (${suyas.length})`)
             : el("a", { class: "boton", href: "#/t/" + t.id }, "Abrir"),
-          el("button", { type: "button", onclick: () => abrirEditorNuevo([], null, t.id) }, "＋ Nueva propuesta"),
+          el("button", { type: "button", "data-tour": "nueva-propuesta", onclick: () => abrirEditorNuevo([], null, t.id) }, "＋ Nueva propuesta"),
           puedeCambiarTematica(t) ? botonesTematica(t, () => vistaTematicas(true), () => vistaTematicas(true)) : null)),
       tematicasAbiertas.has(t.id) && suyas.length ? desplegableTematica(t, suyas, ctx, votos, () => vistaTematicas(true), pintar) : null);
   });
@@ -1498,13 +1553,14 @@ async function vistaTematicas(silencioso) {
     el("h1", { text: "Temáticas" }),
     el("p", { class: "meta", text: "Cada temática agrupa las propuestas sobre un mismo tema. Pulsa «Ver propuestas» para verlas aquí mismo, votarlas y reaccionar a sus carpetas, o entra en la temática para ordenarlas y compararlas." }),
     el("div", { class: "barra" },
-      el("button", { class: "principal", onclick: async () => {
+      el("button", { class: "principal", "data-tour": "nueva-tematica", onclick: async () => {
         const n = await pedirNombreTematica("Nueva temática");
         if (!n) return;
         try { const id = await rpc("crear_tematica", { p_nombre: n }); aviso("Temática creada"); location.hash = "#/t/" + id; } catch (e) { fallo(e); }
       } }, "＋ Nueva temática")),
     ...tarjetas);
   }
+  if (silencioso !== true) recorridoSiToca("inicio");
 }
 
 // ===== Acciones sobre una propuesta =====
@@ -1580,7 +1636,8 @@ async function vistaMis(silencioso) {
     el("h1", { text: "Mis propuestas" }),
     el("p", { class: "meta", text: "Aquí están tus borradores (solo los ves tú) y tus propuestas publicadas. Publica cuando estés listo; puedes despublicar o editar en cualquier momento." }),
     el("div", { class: "barra" }, el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null) }, "＋ Nueva propuesta desde cero")),
-    ...(filas.length ? filas : [el("p", { class: "vacio", text: "Aún no tienes propuestas. Crea una desde cero o a partir de una publicada." })]));
+    ...(filas.length ? filas : [el("div", { class: "vacio" }, el("p", { text: "Aún no tienes propuestas. Crea una desde cero, o abre una publicada y pulsa «Crear mi versión a partir de esta»." }),
+      el("p", {}, "¿Quieres probar antes? ", el("a", { href: "#/practica", text: "Practica con un ejemplo" }), ": no se guarda nada."))]));
 }
 
 // ===== Apariencia del árbol: colores por rama e iconos según el nombre =====
@@ -2378,7 +2435,7 @@ async function vistaPropuesta(id, silencioso) {
         p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
         puedeModificar(p) ? el("div", { class: "barra", style: "margin-bottom:0" }, botonesGestion(p, () => vistaPropuesta(id), () => (location.hash = "#/mis"))) : null)),
     el("div", { class: "barra" },
-      el("button", { class: "principal", onclick: () => abrirEditorNuevo(arbol, p) }, "✎ Crear mi versión a partir de esta"),
+      el("button", { class: "principal", "data-tour": "mi-version", onclick: () => abrirEditorNuevo(arbol, p) }, "✎ Crear mi versión a partir de esta"),
       el("button", { onclick: () => elegirParaComparar(p) }, "⇆ Comparar con…"),
       selector,
       botonesArbol,
@@ -2390,6 +2447,7 @@ async function vistaPropuesta(id, silencioso) {
     resumenReac,
     el("div", { style: "height:8px" }),
     panel);
+  if (silencioso !== true) recorridoSiToca("propuesta");
 }
 
 // ===== Comparar dos propuestas =====
@@ -2615,7 +2673,44 @@ function fusionar(destino, origen) {
 // Estado del editor: { id (null si es nueva), titulo, explicacion, arbol, basada_en, basada_titulo, publicada }
 let editor = null;
 
-function respaldarEditor() { if (editor) localStorage.setItem("dc_editor", JSON.stringify(editor)); }
+function respaldarEditor() { if (editor && !editor.practica) localStorage.setItem("dc_editor", JSON.stringify(editor)); }
+// En la práctica nada cuenta como cambio sin guardar
+function marcarSucio() { if (editor && editor.practica) return; editorSucio = true; respaldarEditor(); }
+
+// Deshacer / rehacer: una foto del árbol tras cada cambio (por editor abierto)
+const historias = new WeakMap();
+let accionesEditor = null;
+document.addEventListener("keydown", (ev) => {
+  if (!(ev.ctrlKey || ev.metaKey) || ev.altKey || !accionesEditor) return;
+  if (!rutaActual || !(rutaActual.startsWith("#/editor") || rutaActual === "#/practica")) return;
+  if (ev.target && ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable]")) return;
+  if (document.querySelector("dialog[open]") || document.querySelector(".rec-globo")) return;
+  const k = ev.key.toLowerCase();
+  if (k === "z" && !ev.shiftKey) { ev.preventDefault(); accionesEditor.deshacer(); }
+  else if (k === "y" || (k === "z" && ev.shiftKey)) { ev.preventDefault(); accionesEditor.rehacer(); }
+});
+
+// ===== Propuesta de ejemplo para practicar (no se guarda) =====
+const EJEMPLO = [
+  ["Sweet Rooms", [
+    ["Recepción", [["Reservas", [["Grupos"], ["Particulares"]]], ["Check-in y check-out"], ["Objetos perdidos"]], "Todo lo que pasa en el mostrador"],
+    ["Mantenimiento", [["Averías"], ["Revisiones", [["Ascensores"], ["Extintores"]]]]],
+    ["Dirección", [["Actas"], ["Informes", [["2025"], ["2026"]]]], "Solo dirección y jefes de departamento"],
+  ]],
+  ["Sweet Hoteles Valencia", [
+    ["Recepción", [["Reservas"], ["Turnos"]]],
+    ["Cocina", [["Menús"], ["Proveedores"]]],
+  ]],
+];
+function arbolDeEjemplo() {
+  const conv = ([nombre, hijos = [], descripcion = ""]) => ({ id: nuevoId(), nombre, descripcion, hijos: hijos.map(conv) });
+  return EJEMPLO.map(conv);
+}
+function abrirPractica() {
+  editor = { id: null, titulo: "Mi ejemplo de práctica", explicacion: "", arbol: arbolDeEjemplo(), basada_en: null, basada_titulo: null, publicada: false, practica: true, tematica_id: null };
+  editorSucio = false;
+  if (location.hash === "#/practica") vistaEditor("nueva"); else location.hash = "#/practica";
+}
 
 function abrirEditorNuevo(arbol, basada, tematicaId) {
   editor = {
@@ -2625,7 +2720,7 @@ function abrirEditorNuevo(arbol, basada, tematicaId) {
   };
   editorSucio = false;
   localStorage.removeItem("dc_editor");
-  if (location.hash === "#/editor/nueva") vistaEditor("nueva"); else location.hash = "#/editor/nueva";
+  if (location.hash === "#/editor/nueva") vistaEditor("nueva"); else { editorFresco = true; location.hash = "#/editor/nueva"; }
 }
 
 async function vistaEditor(id) {
@@ -2657,7 +2752,35 @@ async function vistaEditor(id) {
   }
 
   const arbol = editor.arbol;
-  const cambio = () => { editorSucio = true; respaldarEditor(); pintar(); };
+  const practica = !!editor.practica;
+  let hist = historias.get(editor);
+  if (!hist) { hist = { pasado: [], futuro: [], actual: JSON.stringify(arbol) }; historias.set(editor, hist); }
+  const btnDeshacer = el("button", { type: "button", title: "Deshacer el último cambio (Ctrl+Z)", "aria-label": "Deshacer", onclick: () => deshacer() }, "↶ Deshacer");
+  const btnRehacer = el("button", { type: "button", title: "Rehacer (Ctrl+Y)", "aria-label": "Rehacer", onclick: () => rehacer() }, "↷");
+  function anotarHistoria() {
+    const ahora = JSON.stringify(arbol);
+    if (ahora === hist.actual) return;
+    hist.pasado.push(hist.actual);
+    if (hist.pasado.length > 150) hist.pasado.shift();
+    hist.actual = ahora; hist.futuro = [];
+  }
+  function restaurar(foto) {
+    hist.actual = foto;
+    arbol.splice(0, arbol.length, ...normalizar(JSON.parse(foto)));
+    editandoId = null;
+    marcarSucio();
+    pintar();
+  }
+  function deshacer() {
+    if (!hist.pasado.length) { aviso("No hay nada que deshacer"); return; }
+    hist.futuro.push(hist.actual); restaurar(hist.pasado.pop()); aviso("↶ Deshecho");
+  }
+  function rehacer() {
+    if (!hist.futuro.length) { aviso("No hay nada que rehacer"); return; }
+    hist.pasado.push(hist.actual); restaurar(hist.futuro.pop()); aviso("↷ Rehecho");
+  }
+  accionesEditor = { deshacer, rehacer };
+  const cambio = () => { marcarSucio(); anotarHistoria(); pintar(); };
   // Niveles (carpeta, estantería, archivador...) para avisar cuando algo "crece"
   const nivelesPrevios = new Map();
   let crecidos = new Set();
@@ -2930,8 +3053,11 @@ async function vistaEditor(id) {
         vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, editar: editarMundo, ...optsComentarios }));
     } else previa.replaceChildren();
     contador.textContent = contarCarpetas(arbol) + " carpetas";
+    btnDeshacer.disabled = !hist.pasado.length; btnRehacer.disabled = !hist.futuro.length;
     panel.replaceChildren(
-      arbol.length ? lista(arbol) : el("p", { class: "vacio", text: "Aún no hay carpetas. Pulsa «＋ Carpeta principal» para empezar." }),
+      arbol.length ? lista(arbol) : el("div", { class: "vacio" },
+        el("p", { text: "Aún no hay carpetas. Empieza con «＋ Carpeta principal» (será un equipo de Teams) o trae una estructura hecha con «＋ Desde plantilla»." }),
+        practica ? null : el("p", {}, "¿Primera vez? ", el("a", { href: "#/practica", text: "Practica con un ejemplo" }), " sin miedo a romper nada.")),
       arbol.length ? zonaRaiz : null);
     const inp = panel.querySelector(".fila input");
     if (inp && panel.isConnected) { inp.focus(); inp.select(); }
@@ -2946,13 +3072,13 @@ async function vistaEditor(id) {
     if (!tematicaDe(editor.tematica_id)) editor.tematica_id = (tematicaGeneral() || {}).id || null;
     selTematica = el("select", { "aria-label": "Temática" }, tematicas.map((t) => el("option", { value: t.id, text: t.nombre })));
     selTematica.value = editor.tematica_id;
-    selTematica.addEventListener("change", () => { editor.tematica_id = selTematica.value; editorSucio = true; respaldarEditor(); });
+    selTematica.addEventListener("change", () => { editor.tematica_id = selTematica.value; marcarSucio(); });
   }
   const inpTitulo = el("input", { type: "text", maxlength: "120", value: editor.titulo, placeholder: "Ej.: Organización por departamentos" });
   const inpExpl = el("textarea", { maxlength: "4000", placeholder: "¿Qué cambias y por qué? ¿Qué problema resuelve?" });
   inpExpl.value = editor.explicacion;
-  inpTitulo.addEventListener("input", () => { editor.titulo = inpTitulo.value; editorSucio = true; respaldarEditor(); });
-  inpExpl.addEventListener("input", () => { editor.explicacion = inpExpl.value; editorSucio = true; respaldarEditor(); });
+  inpTitulo.addEventListener("input", () => { editor.titulo = inpTitulo.value; marcarSucio(); });
+  inpExpl.addEventListener("input", () => { editor.explicacion = inpExpl.value; marcarSucio(); });
 
   async function guardar(publicarTambien) {
     const titulo = editor.titulo.trim();
@@ -2975,38 +3101,52 @@ async function vistaEditor(id) {
 
   pintar();
 
-  const tituloVista = editor.id ? (editor.publicada ? "Editar propuesta publicada" : "Editar borrador") : "Nueva propuesta";
+  const tituloVista = practica ? "🧪 Modo práctica" : editor.id ? (editor.publicada ? "Editar propuesta publicada" : "Editar borrador") : "Nueva propuesta";
+  const convertir = () => {
+    const g = tematicaGeneral();
+    abrirEditorNuevo(arbol, null, g && g.id);
+    aviso("Ahora es una propuesta de verdad: ponle título y guárdala");
+  };
   app.replaceChildren(
-    el("p", {}, el("a", { href: "#/mis", text: "← Mis propuestas" })),
+    el("p", {}, practica ? el("a", { href: "#/", text: "← Salir de la práctica" }) : el("a", { href: "#/mis", text: "← Mis propuestas" })),
     el("h1", { text: tituloVista }),
-    el("p", { class: "meta" },
-      editor.basada_titulo ? ["Partes de «", el("a", { href: "#/p/" + editor.basada_en, text: editor.basada_titulo }), "». "] : editor.basada_en ? "" : "",
-      editor.publicada ? "Los cambios se verán en cuanto guardes." : "Mientras sea un borrador solo lo ves tú."),
-    el("div", { class: "campos" },
+    practica
+      ? el("div", { class: "aviso-practica" },
+          el("strong", { text: "Aquí nada se guarda ni lo ve nadie." }),
+          " Prueba a crear, renombrar, mover, arrastrar o borrar carpetas, y a deshacer con ↶ o Ctrl+Z. Mira cómo cambian las etiquetas de Teams y el mundo.")
+      : el("p", { class: "meta" },
+          editor.basada_titulo ? ["Partes de «", el("a", { href: "#/p/" + editor.basada_en, text: editor.basada_titulo }), "». "] : editor.basada_en ? "" : "",
+          editor.publicada ? "Los cambios se verán en cuanto guardes." : "Mientras sea un borrador solo lo ves tú."),
+    ...(practica ? [] : [el("div", { class: "campos", "data-tour": "campos" },
       selTematica ? [el("label", { text: "Temática" }), selTematica] : null,
       el("label", { text: "Título" }), inpTitulo,
-      el("label", { text: "Explicación" }), inpExpl),
+      el("label", { text: "Explicación" }), inpExpl)]),
     el("div", { class: "barra" },
-      el("button", { onclick: () => nuevaCarpeta(arbol, null) }, "＋ Carpeta principal"),
+      el("button", { "data-tour": "carpeta-principal", onclick: () => nuevaCarpeta(arbol, null) }, "＋ Carpeta principal"),
       el("button", { onclick: () => nuevaDesdePlantilla(arbol, null) }, "＋ Desde plantilla"),
-      el("button", { onclick: gestionarPlantillas }, "Mis plantillas"),
+      practica ? null : el("button", { onclick: gestionarPlantillas }, "Mis plantillas"),
+      el("span", { class: "grupo-deshacer", "data-tour": "deshacer" }, btnDeshacer, btnRehacer),
       el("button", { onclick: (ev) => {
         const on = localStorage.getItem("dc_previa") !== "1";
         localStorage.setItem("dc_previa", on ? "1" : "0");
         ev.currentTarget.classList.toggle("activo", on);
         pintar();
         if (on) previa.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      }, class: localStorage.getItem("dc_previa") === "1" ? "activo" : null }, "🌍 Vista previa"),
+      }, "data-tour": "previa", class: localStorage.getItem("dc_previa") === "1" ? "activo" : null }, "🌍 Vista previa"),
       el("button", { onclick: () => { cerradasEditor.clear(); pintar(); } }, "Desplegar todo"),
       el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradasEditor.add(i)); pintar(); } }, "Plegar todo"),
       contador,
-      el("span", { class: "derecha" },
-        editor.publicada
+      el("span", { class: "derecha", "data-tour": "guardar" },
+        practica
+          ? [el("a", { class: "boton", href: "#/" }, "Terminar la práctica"), " ",
+             el("button", { class: "principal", onclick: convertir, title: "Abre una propuesta nueva con estas carpetas para guardarla de verdad" }, "Convertir en propuesta de verdad")]
+          : editor.publicada
           ? el("button", { class: "principal", onclick: () => guardar(false) }, "Guardar cambios")
           : [el("button", { onclick: () => guardar(false) }, "Guardar borrador"), " ",
              el("button", { class: "principal", onclick: () => guardar(true) }, "Guardar y publicar")])),
     zonaEdicion,
-    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar. ⧉ duplica una carpeta con todo su contenido y ▦ abre las plantillas." }));
+    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar. ⧉ duplica una carpeta con todo su contenido y ▦ abre las plantillas. ¿Te equivocaste? ↶ o Ctrl+Z." }));
+  recorridoSiToca("editor");
 }
 
 const cerradasEditor = new Set();
@@ -3027,6 +3167,241 @@ function editarDescripcion(c, alCambiar) {
 }
 $("#formDesc").addEventListener("submit", (ev) => { ev.preventDefault(); $("#dlgDesc").close("ok"); });
 $("#btnCancelarDesc").addEventListener("click", () => $("#dlgDesc").close());
+
+
+// ===== Ayuda: recorridos guiados, guías y pistas =====
+const claveRecorrido = (clave) => "dc_rec_" + clave + "_" + (perfil ? perfil.id : "anon");
+let recorridoForzado = null, recorridoAbierto = null;
+function recorridoSiToca(clave) {
+  if (localStorage.getItem("dc_sin_recorridos") === "1" && recorridoForzado !== clave) return;
+  if (recorridoForzado !== clave && localStorage.getItem(claveRecorrido(clave))) return;
+  recorridoForzado = null;
+  const ruta = rutaActual;
+  setTimeout(() => {
+    if (rutaActual !== ruta || recorridoAbierto || document.querySelector("dialog[open]")) return;
+    recorrido(PASOS[clave](), clave);
+  }, 450);
+}
+const PASOS = {
+  inicio: () => [
+    { titulo: `¡Hola${perfil ? ", " + perfil.nombre.split(" ")[0] : ""}! 👋`, texto: "Aquí decidimos entre todos cómo organizar las carpetas en Teams. Te enseño lo básico en un minuto. Puedes saltarlo y repetirlo cuando quieras desde ❓ Ayuda." },
+    { en: '[data-tour="tematica"]', titulo: "🗂️ Temáticas", texto: "Cada temática agrupa las propuestas sobre un mismo tema, por ejemplo «Recepción» o «Mantenimiento». Cada una tiene su propio ranking." },
+    { en: '[data-tour="desplegar"]', titulo: "Míralo sin salir", texto: "Despliega una temática para ver sus propuestas, votarlas y reaccionar a sus carpetas aquí mismo." },
+    { en: '[data-tour="nueva-propuesta"]', titulo: "✏️ Crea tu propuesta", texto: "Diseña tu estructura de carpetas dentro de la temática. Mientras sea un borrador solo la ves tú; cuando la publiques, todos podrán votarla." },
+    { en: '[data-tour="nueva-tematica"]', titulo: "¿Falta un tema?", texto: "Cualquiera puede crear una temática. Solo quien la crea (o el administrador) puede renombrarla o eliminarla." },
+    { en: '#menu a[href="#/mis"]', titulo: "Mis propuestas", texto: "Tus borradores y tus propuestas publicadas. Te avisa cuando alguien comenta." },
+    { en: "#tema", titulo: "☀️ Claro u 🌙 oscuro", texto: "Elige el tema de la web, o deja 🖥️ para que siga al de tu ordenador." },
+    { en: "#btnAyuda", titulo: "❓ Ayuda siempre a mano", texto: "Guías cortas, este recorrido otra vez y un ejemplo para practicar sin miedo a romper nada.",
+      extra: (fin) => el("button", { type: "button", onclick: () => { fin(true); abrirPractica(); } }, "🧪 Practicar ahora") },
+  ],
+  propuesta: () => [
+    { en: ".panel .arbol", titulo: "🌳 El árbol", texto: "Así quedarían las carpetas. Cada una lleva su etiqueta de Teams: 👥 Equipo (primer nivel), # Canal (segundo) y 📁 Compartida (el resto). Pulsa un nombre para verlo en el mundo." },
+    { en: ".lado-mundo .mundo, .panel > .mundo, .mundo", titulo: "🏙️ El mundo", texto: "La misma estructura dibujada: cuanto más contenido, más grande (carpeta, estantería, archivador, oficina, planta, edificio). Haz clic en algo para entrar y «Alejarse» para volver." },
+    { en: ".interruptores", titulo: "Enciende y apaga", texto: "Muestra el árbol, el mundo o los dos a la vez. Siempre queda uno." },
+    { en: ".arbol .fila", titulo: "😊 Reacciona y 💬 comenta", texto: "Pasa el ratón por una carpeta: ☺＋ para reaccionar con un emoji y 💬 para comentar o responder. El 📝 es una nota del autor." },
+    { en: "main .tarjeta .voto", titulo: "🗳️ Vota", texto: "Si te convence, vótala. Vuelve a pulsar para quitar tu voto. La más votada de cada temática va ganando." },
+    { en: '[data-tour="mi-version"]', titulo: "✎ Mejórala", texto: "Crea tu versión a partir de esta y cambia lo que quieras. «⇆ Comparar con…» marca las diferencias entre dos propuestas." },
+  ],
+  editor: () => (editor && editor.practica ? [
+    { titulo: "🧪 Modo práctica", texto: "Esto es un ejemplo de verdad para que trastees: nada se guarda ni lo ve nadie. Te enseño las herramientas." },
+  ] : []).concat([
+    { en: '[data-tour="campos"]', titulo: "Título y explicación", texto: "Ponle un nombre claro y cuenta qué cambias y por qué. Así es más fácil que la voten." },
+    { en: '[data-tour="carpeta-principal"]', titulo: "＋ Añade carpetas", texto: "«＋ Carpeta principal» crea un equipo nuevo. «＋ Desde plantilla» trae estructuras ya hechas." },
+    { en: ".columna-arbol .fila", titulo: "Cada carpeta", texto: "Clic en el nombre para renombrar. Pasa el ratón para ver sus herramientas: ＋ subcarpeta, ⧉ duplicar, 📝 nota, flechas para mover y 🗑 eliminar. También puedes arrastrarla sobre otra." },
+    { en: '[data-tour="deshacer"]', titulo: "↶ ¿Te equivocaste?", texto: "Deshaz y rehaz lo que quieras, también con Ctrl+Z y Ctrl+Y." },
+    { en: '[data-tour="previa"]', titulo: "🌍 Vista previa", texto: "Enseña el mundo al lado mientras editas. Desde ahí también puedes crear, mover y renombrar." },
+    { en: '[data-tour="guardar"]', titulo: editor && editor.practica ? "Cuando quieras" : "💾 Guarda", texto: editor && editor.practica
+      ? "Sal cuando quieras, o convierte el ejemplo en una propuesta de verdad para guardarla."
+      : "«Guardar borrador» lo deja solo para ti. «Guardar y publicar» lo enseña a todos para que lo voten." },
+  ]),
+};
+
+// Recorrido: resalta cada elemento y explica qué es. Esc o «Saltar» lo cierra.
+function recorrido(pasos, clave) {
+  if (recorridoAbierto) recorridoAbierto(false);
+  pasos = pasos.filter((p) => !p.en || document.querySelector(p.en));
+  if (!pasos.length) return;
+  let i = 0;
+  const capa = el("div", { class: "rec-capa" });
+  const foco = el("div", { class: "rec-foco centro" });
+  const globo = el("div", { class: "rec-globo", role: "dialog", "aria-modal": "true", "aria-labelledby": "rec-titulo" });
+  document.body.append(capa, foco, globo);
+  const objetivo = () => { const e = pasos[i].en && document.querySelector(pasos[i].en); return e && e.getClientRects().length ? e : null; };
+  function colocar() {
+    const e = objetivo(), m = 8, gw = globo.offsetWidth, gh = globo.offsetHeight;
+    if (!e) {
+      foco.classList.add("centro"); foco.style.cssText = "";
+      globo.style.left = Math.max(10, (innerWidth - gw) / 2) + "px"; globo.style.top = Math.max(10, (innerHeight - gh) / 2) + "px";
+      return;
+    }
+    const r = e.getBoundingClientRect();
+    const alto = Math.min(r.height, innerHeight * .55);
+    foco.classList.remove("centro");
+    foco.style.cssText = `left:${r.left - m}px;top:${r.top - m}px;width:${r.width + 2 * m}px;height:${alto + 2 * m}px`;
+    let top = r.top + alto + m + 14;
+    if (top + gh > innerHeight - 10) top = r.top - m - 14 - gh;
+    if (top < 10) top = Math.max(10, innerHeight - gh - 10);
+    globo.style.top = top + "px";
+    globo.style.left = Math.min(Math.max(10, r.left + r.width / 2 - gw / 2), innerWidth - gw - 10) + "px";
+  }
+  function fin(completo) {
+    capa.remove(); foco.remove(); globo.remove();
+    removeEventListener("resize", colocar); removeEventListener("scroll", colocar, true); document.removeEventListener("keydown", teclas, true);
+    recorridoAbierto = null;
+    if (clave) localStorage.setItem(claveRecorrido(clave), completo ? "hecho" : "saltado");
+  }
+  function mostrar() {
+    const p = pasos[i], ultimo = i === pasos.length - 1, e = objetivo();
+    if (e) e.scrollIntoView({ block: "center", inline: "nearest" });
+    globo.replaceChildren(
+      el("div", { class: "rec-paso" }, pasos.length > 1 ? pasos.map((_, k) => el("span", { class: "punto" + (k === i ? " actual" : k < i ? " hecho" : "") })) : null,
+        el("span", { class: "rec-cuenta", text: pasos.length > 1 ? `${i + 1} de ${pasos.length}` : "" })),
+      el("h3", { id: "rec-titulo", text: p.titulo }),
+      el("p", { text: p.texto }),
+      el("div", { class: "rec-botones" },
+        ultimo ? null : el("button", { type: "button", class: "enlace rec-saltar", onclick: () => fin(false) }, "Saltar"),
+        p.extra ? p.extra(fin) : null,
+        i > 0 ? el("button", { type: "button", onclick: () => { i--; mostrar(); } }, "Atrás") : null,
+        el("button", { type: "button", class: "principal", onclick: () => { if (ultimo) fin(true); else { i++; mostrar(); } } }, ultimo ? "¡Entendido!" : "Siguiente")));
+    globo.classList.remove("entra"); void globo.offsetWidth; globo.classList.add("entra");
+    colocar(); requestAnimationFrame(colocar); setTimeout(colocar, 300);
+    globo.querySelector("button.principal").focus({ preventScroll: true });
+  }
+  function teclas(ev) {
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); fin(false); }
+    else if (ev.key === "ArrowRight" || ev.key === "Enter") { ev.preventDefault(); if (i < pasos.length - 1) { i++; mostrar(); } else fin(true); }
+    else if (ev.key === "ArrowLeft" && i > 0) { ev.preventDefault(); i--; mostrar(); }
+  }
+  addEventListener("resize", colocar); addEventListener("scroll", colocar, true); document.addEventListener("keydown", teclas, true);
+  capa.addEventListener("click", () => globo.classList.add("sacude"));
+  globo.addEventListener("animationend", () => globo.classList.remove("sacude"));
+  recorridoAbierto = fin;
+  mostrar();
+}
+
+// Lanzar un recorrido desde la ayuda, yendo antes a la pantalla que toca
+async function mostrarRecorrido(clave) {
+  recorridoForzado = clave;
+  if (clave === "inicio") { if (location.hash === "#/" || location.hash === "") { vistaTematicas(); } else location.hash = "#/"; return; }
+  if (clave === "editor") { abrirPractica(); return; }
+  if (clave === "propuesta") {
+    if (location.hash.startsWith("#/p/")) { vistaPropuesta(decodeURIComponent(location.hash.slice(4))); return; }
+    try {
+      const [p] = await leer("propuestas?select=id&publicada=eq.true&order=publicada_en.desc&limit=1");
+      if (!p) { recorridoForzado = null; aviso("Todavía no hay propuestas publicadas para enseñarte", true); return; }
+      location.hash = "#/p/" + p.id;
+    } catch (e) { recorridoForzado = null; fallo(e); }
+  }
+}
+
+const GUIAS = [
+  { icono: "🗂️", titulo: "Temáticas", recorrido: "inicio", cuerpo: [
+    "Las propuestas se agrupan por temáticas, cada una con su ranking y su comparación.",
+    "«＋ Nueva temática» crea una. Solo quien la creó (o el administrador) puede renombrarla o eliminarla; si se elimina, sus propuestas pasan a «General».",
+    "«▸ Ver propuestas» la despliega para votar y reaccionar sin salir de la pantalla.",
+    "¿Tu propuesta está en el sitio equivocado? «🗂️ Cambiar temática» la mueve con sus votos y comentarios." ] },
+  { icono: "✏️", titulo: "Crear una propuesta", recorrido: "editor", cuerpo: [
+    "Entra en una temática y pulsa «＋ Nueva propuesta», o abre una publicada y pulsa «✎ Crear mi versión a partir de esta».",
+    "Ponle título y una explicación de qué cambias y por qué.",
+    "Añade carpetas con «＋ Carpeta principal» y, dentro de cada una, con ＋. Clic en un nombre para renombrar; arrástralas para moverlas.",
+    "«Guardar borrador» la deja solo para ti. «Guardar y publicar» la enseña a todos." ] },
+  { icono: "↶", titulo: "Deshacer y atajos", cuerpo: [
+    "↶ Deshacer y ↷ Rehacer en el editor, o Ctrl+Z y Ctrl+Y (⌘Z y ⌘⇧Z en Mac).",
+    "Al renombrar: Intro guarda, Esc cancela.",
+    "Flechas ↑ ↓ ← → de cada carpeta: subir, bajar, sacar fuera o meter dentro de la de arriba.",
+    "Si cierras sin guardar, la próxima vez te ofrece recuperar los cambios." ] },
+  { icono: "📋", titulo: "Plantillas", cuerpo: [
+    "«＋ Desde plantilla» añade estructuras típicas (por departamento, por año, por hotel…).",
+    "▦ en una carpeta la guarda como plantilla tuya para reutilizarla. «Mis plantillas» las gestiona." ] },
+  { icono: "🏙️", titulo: "El árbol y el mundo", recorrido: "propuesta", cuerpo: [
+    "El árbol es la lista de carpetas; el mundo, la misma estructura dibujada.",
+    "Según lo que contiene, cada carpeta se ve como carpeta, estantería, archivador, oficina, planta o edificio.",
+    "Haz clic en algo para entrar; «Alejarse» o las migas para volver. En el árbol, clic en el nombre para llevar el mundo a esa carpeta.",
+    "Los interruptores 🌳 Árbol y 🏙️ Mundo enseñan uno, otro o los dos." ] },
+  { icono: "😊", titulo: "Reacciones, comentarios y notas", recorrido: "propuesta", cuerpo: [
+    "Pasa el ratón por una carpeta y pulsa ☺＋ para reaccionar con un emoji. Una reacción por persona; pulsa la tuya para quitarla.",
+    "💬 abre los comentarios de esa carpeta: escribe, responde y reacciona a los mensajes. «💬 Comentarios generales» es para la propuesta entera.",
+    "📝 es la nota del autor explicando para qué es la carpeta." ] },
+  { icono: "🗳️", titulo: "Votar, ranking y comparar", cuerpo: [
+    "Pulsa «votar» en las propuestas que te convenzan; vuelve a pulsar para quitar el voto.",
+    "Cada temática ordena sus propuestas por votos: 🥇🥈🥉.",
+    "Si una propuesta cambia después de tu voto, verás «Ha cambiado desde tu voto».",
+    "«⇆ Comparar con…» pone dos propuestas de la misma temática lado a lado y marca qué tiene cada una." ] },
+  { icono: "👥", titulo: "Equipo, Canal y Compartida (Teams)", abierta: true, cuerpo: [
+    "Las etiquetas salen solas según el nivel de la carpeta:",
+    ["👥 Equipo: primer nivel. Será un equipo de Teams.", "# Canal: segundo nivel. Será un canal (privado) de ese equipo.", "📁 Compartida: del tercer nivel hacia abajo. Serán carpetas dentro de los archivos del canal."],
+    "⚠️ avisa si algo no le va a gustar a Teams; pasa el ratón por encima para ver el motivo:",
+    ["Equipos y canales no admiten ~ # % & * : < > ? / \\ | \" { }", "Un canal puede tener como mucho 50 caracteres", "Un equipo admite hasta 200 canales", "Ninguna carpeta puede terminar en punto", "Las rutas muy largas (unos 400 caracteres) dan problemas en SharePoint"] ] },
+  { icono: "🌙", titulo: "Tema claro u oscuro", cuerpo: [
+    "Arriba a la derecha: ☀️ claro, 🌙 oscuro o 🖥️ como tu ordenador (por defecto). Cada navegador lo recuerda." ] },
+];
+function abrirAyuda() {
+  if (recorridoAbierto) recorridoAbierto(false);
+  const ir = (accion) => (ev) => { ev.currentTarget.closest("dialog").close(); accion(); };
+  const guias = GUIAS.map((g) => el("details", { class: "guia", open: g.abierta ? true : null },
+    el("summary", {}, el("span", { class: "guia-icono", text: g.icono }), g.titulo),
+    el("div", { class: "guia-cuerpo" },
+      g.cuerpo.map((x) => Array.isArray(x) ? el("ul", {}, x.map((li) => el("li", { text: li }))) : el("p", { text: x })),
+      g.recorrido && perfil ? el("button", { type: "button", class: "muestrame", onclick: ir(() => mostrarRecorrido(g.recorrido)) }, "▶ Muéstramelo") : null)));
+  const dlg = el("dialog", { class: "dlg-ayuda", "aria-label": "Ayuda" },
+    el("div", { class: "ayuda-cabecera" },
+      el("h2", { text: "❓ Ayuda" }),
+      el("button", { type: "button", class: "cerrar", "aria-label": "Cerrar", onclick: () => dlg.close() }, "✕")),
+    el("p", { class: "meta", text: "Aquí diseñamos entre todos la estructura de carpetas de Teams: cada persona propone la suya, se comenta y se vota. Es solo diseño: no se crea nada de verdad." }),
+    perfil ? el("div", { class: "ayuda-acciones" },
+      el("button", { type: "button", class: "principal", onclick: ir(() => mostrarRecorrido("inicio")) }, "🧭 Repetir el recorrido"),
+      el("button", { type: "button", onclick: ir(abrirPractica) }, "🧪 Practicar con un ejemplo")) : el("p", { class: "meta", text: "Entra con tu nombre y tu PIN. Si es tu primera vez, pulsa «Soy nuevo: crear usuario»; si olvidaste el PIN, pide al administrador que lo restablezca." }),
+    el("div", { class: "guias" }, guias));
+  dlg.addEventListener("close", () => dlg.remove());
+  document.body.append(dlg);
+  dlg.showModal();
+}
+$("#btnAyuda").addEventListener("click", abrirAyuda);
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "F1" || (ev.key === "?" && !(ev.target && ev.target.closest && ev.target.closest("input, textarea, select, [contenteditable]")))) {
+    if (document.querySelector("dialog[open]") || recorridoAbierto) return;
+    ev.preventDefault(); abrirAyuda();
+  }
+});
+
+// Pistas al pasar el ratón por los botones principales que no tienen una
+const PISTAS = [
+  [/^＋ Nueva temática/, "Crea un tema nuevo para agrupar propuestas"],
+  [/^▸ Ver propuestas/, "Despliega las propuestas aquí para votarlas y reaccionar"],
+  [/^▾ Ocultar propuestas/, "Pliega las propuestas de esta temática"],
+  [/^＋ Nueva propuesta/, "Diseña tu propia estructura de carpetas en esta temática"],
+  [/^＋ Crear la primera/, "Diseña la primera propuesta de esta temática"],
+  [/^▸ Ver carpetas/, "Abre el árbol de esta propuesta para reaccionar y comentar"],
+  [/^✎ Renombrar/, "Cambia el nombre de la temática"],
+  [/^✎ Crear mi versión/, "Copia esta propuesta en un borrador tuyo para cambiar lo que quieras"],
+  [/^⇆ Comparar/, "Pon esta propuesta al lado de otra de la misma temática"],
+  [/^Desplegar todo/, "Abre todas las carpetas del árbol"],
+  [/^Plegar todo/, "Cierra todas las carpetas del árbol"],
+  [/^Copiar como texto/, "Copia el árbol como texto para pegarlo en un correo o documento"],
+  [/^💬 Comentarios generales/, "Comentarios sobre la propuesta entera"],
+  [/^＋ Carpeta principal/, "Crea una carpeta de primer nivel (será un equipo de Teams)"],
+  [/^＋ Desde plantilla/, "Añade una estructura ya hecha"],
+  [/^Mis plantillas/, "Gestiona las plantillas que has guardado"],
+  [/^🌍 Vista previa/, "Enseña el mundo al lado mientras editas"],
+  [/^Guardar borrador/, "Guarda sin publicar: solo lo ves tú"],
+  [/^Guardar y publicar/, "Guarda y enseña la propuesta a todos para que la voten"],
+  [/^Guardar cambios/, "Guarda los cambios; todos verán que está «Editada»"],
+  [/^Publicar$/, "Enseña la propuesta a todos para que la voten"],
+  [/^Despublicar/, "Vuelve a ser un borrador que solo ves tú; los votos se conservan"],
+  [/^🗂️ Cambiar temática/, "Mueve la propuesta a otra temática sin marcarla como editada"],
+  [/^Eliminar$/, "Borra la propuesta para siempre"],
+];
+function ponerPistas(raiz) {
+  (raiz.matches && raiz.matches("button, a.boton") ? [raiz] : []).concat([...(raiz.querySelectorAll ? raiz.querySelectorAll("button:not([title]), a.boton:not([title])") : [])])
+    .forEach((b) => {
+      if (b.title) return;
+      const t = b.textContent.trim();
+      const p = PISTAS.find(([re]) => re.test(t));
+      if (p) b.title = p[1];
+    });
+}
+new MutationObserver((cambios) => { for (const c of cambios) for (const n of c.addedNodes) if (n.nodeType === 1) ponerPistas(n); })
+  .observe(document.body, { childList: true, subtree: true });
 
 // ===== Arranque =====
 async function arrancar() {
