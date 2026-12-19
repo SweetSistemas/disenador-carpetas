@@ -726,6 +726,26 @@
   .interruptor:not(.activo) { color: var(--suave); }
   .interruptor.no { animation: noPuede .35s; }
   @keyframes noPuede { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  /* ===== Reacciones con emoji y selector ===== */
+  .reac.anadir { display: inline-flex; align-items: center; gap: 0; padding: 1px 6px; color: var(--suave); }
+  .reac.anadir span { font-size: 14px; line-height: 1; }
+  .reac.anadir small { font-size: 9px; font-weight: 800; margin-left: -1px; transform: translateY(-4px); }
+  .reacciones.reac-com { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 2px; }
+  .reacciones.reac-com .reac { opacity: 1; font-size: 13px; }
+  .selector-emoji { position: fixed; z-index: 1000; background: #fff; border: 1px solid var(--borde); border-radius: 16px; padding: 8px;
+    box-shadow: 0 12px 30px rgba(27, 43, 47, .22), 0 2px 0 var(--canto); width: 300px; max-height: 300px; overflow: auto; animation: dlgEntra .16s ease-out; }
+  .selector-emoji.rapido { width: auto; max-height: none; display: flex; gap: 2px; border-radius: 99px; padding: 5px 8px; overflow: visible; }
+  .selector-emoji .emo { all: unset; box-sizing: border-box; width: 34px; height: 34px; display: grid; place-items: center; font-size: 22px; border-radius: 50%; cursor: pointer; transition: transform .12s, background .12s; }
+  .selector-emoji .emo:hover, .selector-emoji .emo:focus-visible { background: var(--acento-claro); transform: scale(1.2); }
+  .selector-emoji .emo:focus-visible { outline: 2px solid var(--acento); }
+  .selector-emoji .emo.marcado { background: var(--acento-claro); box-shadow: inset 0 0 0 2px var(--acento); }
+  .selector-emoji .mas-emo { font-size: 18px; color: var(--suave); background: #f1f4f2; }
+  .selector-emoji .grupo-emo small { display: block; font-size: 11px; font-weight: 700; color: var(--suave); margin: 4px 4px 2px; }
+  .selector-emoji .rejilla-emo { display: grid; grid-template-columns: repeat(8, 1fr); }
+  .caja-texto .botones .hueco { flex: 1; }
+  .boton-emoji { --alto: 0px; padding: 4px 9px; font-size: 18px; line-height: 1; }
+  @media (prefers-reduced-motion: reduce) { .selector-emoji { animation: none; } .selector-emoji .emo:hover { transform: none; } }
 </style>
 </head>
 <body>
@@ -1261,37 +1281,87 @@ function iconoCarpeta(nombre, abierta) {
 const animar = { nuevas: new Set(), destellos: new Set() };
 function limpiarAnimaciones() { setTimeout(() => { animar.nuevas.clear(); animar.destellos.clear(); }, 50); }
 
-// ===== Reacciones por carpeta =====
-const REACCIONES = [
-  { tipo: "bien", emoji: "👍", texto: "Me parece bien" },
-  { tipo: "duda", emoji: "❓", texto: "Tengo dudas" },
-  { tipo: "sobra", emoji: "✂️", texto: "Sobra o la fusionaría" },
-];
-// Agrupa las reacciones: carpeta_id -> { tipo: [usuario_id, ...] }
+// ===== Reacciones con emoji (carpetas y comentarios), como en WhatsApp =====
+// Cada persona pone una reacción por carpeta o comentario: elegir otra la cambia y repetir la misma la quita.
+const EMOJIS_RAPIDOS = ["👍", "👎", "❤️", "😂", "😮", "🙏"];
+const EMOJIS = [
+  ["Caras", "😀 😃 😄 😁 😆 😅 😂 🤣 😊 🙂 😉 😍 🥰 😘 🤩 😎 🤓 🤔 🤨 😐 😑 🙄 😏 😬 😮 😲 😳 🥺 😢 😭 😤 😡 🤯 😱 😴 🤐 🤗 🤭 🫡 🙃"],
+  ["Gestos", "👍 👎 👏 🙌 🙏 👌 ✌️ 🤞 🤝 💪 👋 ☝️ 👉 👀 🫶 🤷"],
+  ["Símbolos", "❤️ 🧡 💛 💚 💙 💜 🖤 ✅ ❌ ⚠️ ❓ ❗ 💯 🔥 ⭐ ✨ 🎉 💡 🚀 🆗 ➕ ➖"],
+  ["Oficina", "📁 📂 🗂️ 🗄️ 📄 📑 📊 📈 📌 📎 ✏️ 📝 📅 🔒 🔑 🗑️ 🏨 🛎️ 🧾 💶 ☕"],
+].map(([nombre, lista]) => [nombre, lista.split(" ")]);
+// Para el ranking, el brillo y las ventanas: qué emojis cuentan a favor y cuáles en contra
+const EMOJIS_A_FAVOR = new Set("👍 ❤️ 🧡 💛 💚 💙 💜 😍 🥰 🤩 😊 😀 😃 😄 😁 😆 🙂 😎 👏 🙌 👌 💯 🔥 ⭐ ✨ 🎉 ✅ 🚀 🫶 💪 🆗 ➕".split(" "));
+const EMOJIS_EN_CONTRA = new Set("👎 ❌ 😡 😤 😢 😭 🙄 😬 😑 😐 🤨 😱 🗑️ ➖".split(" "));
+const EMOJI_ANTIGUO = { bien: "👍", sobra: "👎", mal: "👎" }; // reacciones de antes del cambio 8 (❓ ya no cuenta)
+
+// Agrupa las reacciones de carpeta: carpeta_id -> { emoji: [usuario_id, ...] }
 function agruparReacciones(lista) {
   const m = new Map();
   for (const r of lista) {
+    const emoji = EMOJI_ANTIGUO[r.tipo] || (r.tipo === "duda" ? null : r.tipo);
+    if (!emoji) continue;
     if (!m.has(r.carpeta_id)) m.set(r.carpeta_id, {});
     const g = m.get(r.carpeta_id);
-    (g[r.tipo] = g[r.tipo] || []).push(r.usuario_id);
+    (g[emoji] = g[emoji] || []).push(r.usuario_id);
   }
   return m;
 }
-function chipsReaccion(c, opts) {
-  const g = opts.reacciones.get(c.id) || {};
-  return el("span", { class: "reacciones" }, REACCIONES.map((r) => {
-    const quienes = g[r.tipo] || [];
-    const mia = perfil && quienes.includes(perfil.id);
-    const nombres = quienes.map((u) => (opts.usuarios[u] || {}).nombre || "?");
-    const b = el("button", {
-      type: "button", class: "reac" + (quienes.length ? " con" : "") + (mia ? " mia" : ""),
-      title: r.texto + (nombres.length ? ": " + nombres.join(", ") : ""),
-      "aria-label": r.texto,
-    }, r.emoji, quienes.length ? String(quienes.length) : "");
-    if (opts.alReaccionar) b.addEventListener("click", (ev) => { ev.stopPropagation(); opts.alReaccionar(c, r.tipo); });
+
+// Desplegable de emojis junto a «ancla». rapidos: primero la fila corta de WhatsApp con ＋ para ver todos.
+function abrirSelectorEmoji(ancla, alElegir, { rapidos = false, marcado = null } = {}) {
+  document.querySelectorAll(".selector-emoji").forEach((x) => x.remove());
+  const capa = ancla.closest("dialog") || document.body;
+  const caja = el("div", { class: "selector-emoji" + (rapidos ? " rapido" : ""), role: "dialog", "aria-label": "Elegir emoji" });
+  const boton = (e) => el("button", { type: "button", class: "emo" + (e === marcado ? " marcado" : ""), title: e === marcado ? "Quitar mi reacción" : null, text: e,
+    onclick: (ev) => { ev.stopPropagation(); cerrar(); alElegir(e); } });
+  const todos = () => {
+    caja.classList.remove("rapido");
+    caja.replaceChildren(...EMOJIS.map(([nombre, lista]) => el("div", { class: "grupo-emo" }, el("small", { text: nombre }), el("div", { class: "rejilla-emo" }, lista.map(boton)))));
+    colocar();
+  };
+  if (rapidos) caja.append(...EMOJIS_RAPIDOS.map(boton), el("button", { type: "button", class: "emo mas-emo", title: "Más emojis", "aria-label": "Más emojis", text: "＋",
+    onclick: (ev) => { ev.stopPropagation(); todos(); } }));
+  capa.append(caja);
+  if (!rapidos) todos();
+  function colocar() {
+    const r = ancla.getBoundingClientRect(), c = caja.getBoundingClientRect();
+    let top = r.top - c.height - 6; if (top < 8) top = Math.min(innerHeight - c.height - 8, r.bottom + 6);
+    const left = Math.max(8, Math.min(innerWidth - c.width - 8, r.left + r.width / 2 - c.width / 2));
+    caja.style.top = Math.max(8, top) + "px"; caja.style.left = left + "px";
+  }
+  colocar();
+  (caja.querySelector(".emo") || caja).focus();
+  const fuera = (ev) => { if (!caja.contains(ev.target) && ev.target !== ancla) cerrar(); };
+  const tecla = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cerrar(); ancla.focus(); } };
+  setTimeout(() => document.addEventListener("pointerdown", fuera, true), 0);
+  document.addEventListener("keydown", tecla, true);
+  addEventListener("scroll", cerrar, { once: true, capture: true });
+  function cerrar() { caja.remove(); document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", tecla, true); }
+}
+
+// Chips de reacciones (emoji + cuántos) y botón para añadir. grupos: { emoji: [usuario_id] }
+function barraReacciones(grupos, usuarios, alElegir, clase = "") {
+  const mio = perfil && Object.keys(grupos).find((e) => grupos[e].includes(perfil.id));
+  const chips = Object.entries(grupos).filter(([, q]) => q.length).sort((a, b) => b[1].length - a[1].length).map(([emoji, quienes]) => {
+    const nombres = quienes.map((u) => (usuarios[u] || {}).nombre || "?");
+    const b = el("button", { type: "button", class: "reac con" + (emoji === mio ? " mia" : ""), "data-emoji": emoji,
+      title: nombres.join(", ") + (alElegir ? (emoji === mio ? " · clic para quitar la tuya" : " · clic para reaccionar igual") : ""),
+      "aria-label": `${emoji} ${quienes.length}` }, emoji, String(quienes.length));
+    if (alElegir) b.addEventListener("click", (ev) => { ev.stopPropagation(); alElegir(emoji); });
     else b.disabled = true;
     return b;
-  }));
+  });
+  const anadir = alElegir ? el("button", { type: "button", class: "reac anadir", title: mio ? "Cambiar mi reacción" : "Reaccionar", "aria-label": "Reaccionar",
+    onclick: (ev) => { ev.stopPropagation(); abrirSelectorEmoji(ev.currentTarget, alElegir, { rapidos: true, marcado: mio }); } }, el("span", { text: "☺" }), el("small", { text: "＋" })) : null;
+  return el("span", { class: "reacciones " + clase }, chips, anadir);
+}
+function chipsReaccion(c, opts) {
+  return barraReacciones(opts.reacciones.get(c.id) || {}, opts.usuarios || {}, opts.alReaccionar ? (e) => opts.alReaccionar(c, e) : null);
+}
+// Texto corto con los emojis más puestos: «👍3 ❤️1»
+function resumenEmojis(r, max = 3) {
+  return [...r.emojis].sort((a, b) => b[1] - a[1]).slice(0, max).map(([e, n]) => `${e}${n}`).join(" ");
 }
 
 
@@ -1306,7 +1376,7 @@ function agruparComentarios(lista) {
     const k = h.carpeta_id || "";
     if (!m.has(k)) m.set(k, { hilos: [], abiertos: 0, total: 0 });
     const g = m.get(k);
-    g.hilos.push(h); g.total += 1 + h.respuestas.length; if (!h.resuelto) g.abiertos++;
+    g.hilos.push(h); g.total += 1 + h.respuestas.length; g.abiertos++;
   }
   return m;
 }
@@ -1318,8 +1388,8 @@ function marcasCarpeta(c, opts, enMundo) {
   const abrir = (ev) => { ev.stopPropagation(); opts.alAbrirCarpeta(c); };
   const out = [];
   if (c.descripcion) out.push(el("button", { type: "button", class: enMundo ? "posit" : "nota-btn", title: "Nota del autor: " + c.descripcion, "aria-label": "Ver la nota del autor", onclick: abrir }, "📝"));
-  if (g && g.total) out.push(el("button", { type: "button", class: (enMundo ? "bocadillo" : "com-btn") + (g.abiertos ? " abierto" : " resuelto"),
-    title: `${g.total} comentario${g.total === 1 ? "" : "s"}` + (g.abiertos ? ` · ${g.abiertos} sin resolver` : " · todos resueltos"), "aria-label": "Ver comentarios", onclick: abrir }, "💬 " + g.total));
+  if (g && g.total) out.push(el("button", { type: "button", class: (enMundo ? "bocadillo" : "com-btn") + " abierto",
+    title: `${g.total} comentario${g.total === 1 ? "" : "s"}`, "aria-label": "Ver comentarios", onclick: abrir }, "💬 " + g.total));
   else if (opts.puedeComentar) out.push(el("button", { type: "button", class: enMundo ? "reac comentar" : "com-btn vacio-com", title: "Comentar esta carpeta", "aria-label": "Comentar", onclick: abrir }, "💬"));
   // Comentarios en subcarpetas (útil con el árbol plegado o desde fuera de un edificio)
   if (opts.comentarios && (enMundo || opts.plegada)) {
@@ -1346,10 +1416,29 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
     const enviar = async () => { const t = ta.value.trim(); if (!t) return ta.focus(); b.disabled = true; try { await alEnviar(t); } catch (e) { fallo(e); b.disabled = false; } };
     ta.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); enviar(); } });
     const b = el("button", { type: "button", class: "principal", onclick: enviar }, boton);
+    // Emojis: se insertan donde está el cursor
+    const poner = (e) => { const i = ta.selectionStart ?? ta.value.length, f = ta.selectionEnd ?? i; ta.setRangeText(e, i, f, "end"); ta.focus(); };
+    const emo = el("button", { type: "button", class: "boton-emoji", title: "Añadir un emoji", "aria-label": "Añadir un emoji", text: "😊",
+      onclick: (ev) => abrirSelectorEmoji(ev.currentTarget, poner) });
     setTimeout(() => ta.focus(), 0);
-    return el("div", { class: "caja-texto" }, ta, el("div", { class: "botones" }, alCancelar ? el("button", { type: "button", onclick: alCancelar }, "Cancelar") : null, b));
+    return el("div", { class: "caja-texto" }, ta, el("div", { class: "botones" }, emo, el("span", { class: "hueco" }), alCancelar ? el("button", { type: "button", onclick: alCancelar }, "Cancelar") : null, b));
   };
-  async function recargar() { ctx.lista = await ctx.cargar(); pintar(); ctx.alCambiar(); }
+  // Reacciones con emoji a cada comentario (si el cambio 8 de la base de datos aún no está, no se muestran)
+  let reacCom = null;
+  const cargarReacCom = () => p.id ? rpc("reacciones_comentarios", { p_propuesta_id: p.id }).then((l) => { reacCom = l; }).catch(() => { reacCom = null; }) : Promise.resolve();
+  const gruposDe = (id) => { const g = {}; for (const r of reacCom || []) if (r.comentario_id === id) (g[r.emoji] = g[r.emoji] || []).push(r.usuario_id); return g; };
+  const reaccionarCom = async (m, emoji) => {
+    try {
+      const puesta = await rpc("reaccionar_comentario", { p_comentario_id: m.id, p_emoji: emoji });
+      reacCom = reacCom.filter((r) => !(r.comentario_id === m.id && r.usuario_id === perfil.id));
+      if (puesta) reacCom.push({ comentario_id: m.id, usuario_id: perfil.id, emoji: puesta });
+      pintar();
+      const chip = cuerpo.querySelector(`.mensaje[data-id="${CSS.escape(m.id)}"] .reac[data-emoji="${CSS.escape(emoji)}"]`);
+      if (chip && puesta) chip.classList.add("pop");
+    } catch (e) { fallo(e); }
+  };
+  cargarReacCom().then(() => { if (reacCom && dlg.open) pintar(); });
+  async function recargar() { ctx.lista = await ctx.cargar(); await cargarReacCom(); pintar(); ctx.alCambiar(); }
   function mensaje(m, esRespuesta, hilo) {
     const mio = perfil && (m.usuario_id === perfil.id || perfil.es_admin);
     if (editando === m.id) return el("div", { class: "mensaje" + (esRespuesta ? " respuesta" : "") }, quien(m.usuario_id),
@@ -1357,9 +1446,9 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
     return el("div", { class: "mensaje" + (esRespuesta ? " respuesta" : ""), "data-id": m.id },
       el("div", { class: "cabecera" }, quien(m.usuario_id), el("span", { class: "meta", text: " · " + fecha(m.creado_en) + (m.editado_en ? " (editado)" : "") })),
       el("div", { class: "texto", text: m.texto }),
+      reacCom ? barraReacciones(gruposDe(m.id), ctx.usuarios, puedeComentar ? (e) => reaccionarCom(m, e) : null, "reac-com") : null,
       el("div", { class: "acciones-com" },
         puedeComentar && !esRespuesta ? el("button", { type: "button", class: "enlace", onclick: () => { respondiendo = hilo.id; pintar(); } }, "↩ Responder") : null,
-        !esRespuesta && esAutor ? el("button", { type: "button", class: "enlace", onclick: async () => { try { await rpc("resolver_comentario", { p_id: m.id, p_resuelto: !m.resuelto }); await recargar(); } catch (e) { fallo(e); } } }, m.resuelto ? "↺ Reabrir" : "✓ Marcar resuelto") : null,
         mio ? el("button", { type: "button", class: "enlace", onclick: () => { editando = m.id; pintar(); } }, "✎ Editar") : null,
         mio ? el("button", { type: "button", class: "enlace peligro", onclick: async () => {
           if (!confirm(esRespuesta || !hilo.respuestas.length ? "¿Eliminar este comentario?" : "¿Eliminar este comentario y sus respuestas?")) return;
@@ -1379,8 +1468,7 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
         el("button", { type: "button", class: "cerrar", "aria-label": "Cerrar", onclick: () => dlg.close() }, "✕")),
       nota,
       el("h3", { text: "💬 Comentarios" }),
-      grupo.hilos.length ? el("div", { class: "hilos" }, grupo.hilos.map((h) => el("div", { class: "hilo" + (h.resuelto ? " resuelto" : "") },
-        h.resuelto ? el("div", { class: "marca-resuelto", text: "✓ Resuelto" }) : null,
+      grupo.hilos.length ? el("div", { class: "hilos" }, grupo.hilos.map((h) => el("div", { class: "hilo" },
         mensaje(h, false, h),
         h.respuestas.map((r) => mensaje(r, true, h)),
         respondiendo === h.id ? el("div", { class: "respuesta" }, caja("Escribe tu respuesta…", "", async (t) => {
@@ -1431,12 +1519,15 @@ function antepasados(lista, id, camino = []) {
   return null;
 }
 
-// Suma de reacciones de una carpeta y todo lo que tiene dentro: { bien, duda, sobra }
+// Suma de reacciones de una carpeta y todo lo que tiene dentro: { bien (a favor), mal (en contra), total, emojis: Map emoji -> n }
 function sumaReacciones(c, reacciones, propias = false) {
-  const t = { bien: 0, duda: 0, sobra: 0 };
+  const t = { bien: 0, mal: 0, total: 0, emojis: new Map() };
   const visitar = (n) => {
     const g = reacciones && reacciones.get(n.id);
-    if (g) for (const k of Object.keys(t)) t[k] += (g[k] || 0).length || 0;
+    if (g) for (const [e, q] of Object.entries(g)) {
+      t.total += q.length; t.emojis.set(e, (t.emojis.get(e) || 0) + q.length);
+      if (EMOJIS_A_FAVOR.has(e)) t.bien += q.length; else if (EMOJIS_EN_CONTRA.has(e)) t.mal += q.length;
+    }
     if (!propias) n.hijos.forEach(visitar);
   };
   visitar(c);
@@ -1473,7 +1564,7 @@ function edificio(c, opts) {
     const i = j + desplazamiento - 1;
     const r = sumaReacciones(h, opts.reacciones);
     const n = Math.max(2, Math.min(5, 1 + contarCarpetas(h.hijos)));
-    const colores = [...Array(r.bien).fill("verde"), ...Array(r.duda).fill("amarilla"), ...Array(r.sobra).fill("roja")].slice(0, n);
+    const colores = [...Array(r.bien).fill("verde"), ...Array(r.mal).fill("roja")].slice(0, n);
     const ventanas = Array.from({ length: n }, (_, k) => el("span", { class: "ventana" + (colores[k] ? " " + colores[k] : "") }));
     const m = opts.marcas && opts.marcas.get(h.id);
     fachada.append(el("div", { class: "planta" + (m && m !== "comun" ? " " + m : ""), style: `--i:${i + 1}`, title: h.nombre + (h.hijos.length ? ` (${contarCarpetas(h.hijos)} dentro)` : "") }, ventanas));
@@ -1485,10 +1576,10 @@ function edificio(c, opts) {
     el("span", { class: "cartel-nombre", text: c.nombre })));
 
   ed.append(...[
-    opts.bandera ? el("span", { class: "bandera", title: "La carpeta con más 👍", text: "🚩" }) : null,
+    opts.bandera ? el("span", { class: "bandera", title: "La que más gusta", text: "🚩" }) : null,
     el("div", { class: "tejado" }), el("div", { class: "lateral" }), fachada,
-    rPropias.bien + rPropias.duda + rPropias.sobra
-      ? el("div", { class: "letrero-reac" }, rPropias.bien ? `👍${rPropias.bien} ` : "", rPropias.duda ? `❓${rPropias.duda} ` : "", rPropias.sobra ? `✂️${rPropias.sobra}` : "")
+    rPropias.total
+      ? el("div", { class: "letrero-reac", text: resumenEmojis(rPropias) })
       : null].filter(Boolean));
   return ed;
 }
@@ -1523,8 +1614,8 @@ const COLORES_LOMO = ["#c0392b", "#2f6f62", "#3b6fb6", "#b5651d", "#8e44ad", "#d
 function insigniaReacciones(c, opts) {
   if (!opts.reacciones) return null;
   const r = sumaReacciones(c, opts.reacciones);
-  if (!(r.bien + r.duda + r.sobra)) return null;
-  return el("span", { class: "insignia-reac" }, r.bien ? `👍${r.bien} ` : "", r.duda ? `❓${r.duda} ` : "", r.sobra ? `✂️${r.sobra}` : "");
+  if (!r.total) return null;
+  return el("span", { class: "insignia-reac", text: resumenEmojis(r) });
 }
 
 // ===== Dibujos 3D (packs CC0 de Kenney, renderizados con la misma luz) =====
@@ -1555,9 +1646,9 @@ function dibujo3d(c, nivel, opts) {
     const n = c.hijos.length, g = n <= 2 ? "pocas" : n <= 4 ? "medio" : n <= 7 ? "muchas" : "altas";
     const r = sumaReacciones(c, opts.reacciones, true);
     return el("div", { class: `d3 d3-edificio g-${g}` },
-      opts.bandera ? el("span", { class: "bandera", title: "La carpeta con más 👍", text: "🚩" }) : null,
+      opts.bandera ? el("span", { class: "bandera", title: "La que más gusta", text: "🚩" }) : null,
       sprite(EDIFICIOS_3D[g][h % EDIFICIOS_3D[g].length]),
-      r.bien + r.duda + r.sobra ? el("div", { class: "letrero-reac" }, r.bien ? `👍${r.bien} ` : "", r.duda ? `❓${r.duda} ` : "", r.sobra ? `✂️${r.sobra}` : "") : null);
+      r.total ? el("div", { class: "letrero-reac", text: resumenEmojis(r) }) : null);
   }
   const nombre = ["carpeta-" + (h % 7), "estanteria-" + (h % 3), "archivador-" + (h % 2), "oficina-0", "planta-0"][nivel];
   return el("div", { class: `d3 d3-${NIVELES[nivel].clave}` }, sprite(nombre),
@@ -1609,11 +1700,11 @@ function objeto(c, opts) {
   const marcas = marcasCarpeta(c, opts, true);
   if (marcas) { const sitio = o.querySelector(".reacciones"); marcas.forEach((m) => (m.classList.contains("comentar") && sitio ? sitio.append(m) : o.append(m))); }
   if (opts.recientes && opts.recientes.has(c.id)) o.classList.add("aparece");
-  // Más 👍 que ✂️: se ve cuidado; más ✂️: desordenado
+  // Más 👍 que 👎: se ve cuidado; más 👎: desordenado
   if (opts.reacciones) {
     const r = sumaReacciones(c, opts.reacciones, true);
-    if (r.bien > r.sobra) { o.classList.add("cuidado"); o.append(el("span", { class: "brillo", "aria-hidden": "true", text: "✨" }), el("span", { class: "brillo b2", "aria-hidden": "true", text: "✨" })); }
-    else if (r.sobra > r.bien) { o.classList.add("desordenado"); o.append(el("span", { class: "papel p1", "aria-hidden": "true", text: "📄" }), el("span", { class: "papel p2", "aria-hidden": "true", text: "📄" }), el("span", { class: "telarana", "aria-hidden": "true", text: "🕸️" })); }
+    if (r.bien > r.mal) { o.classList.add("cuidado"); o.append(el("span", { class: "brillo", "aria-hidden": "true", text: "✨" }), el("span", { class: "brillo b2", "aria-hidden": "true", text: "✨" })); }
+    else if (r.mal > r.bien) { o.classList.add("desordenado"); o.append(el("span", { class: "papel p1", "aria-hidden": "true", text: "📄" }), el("span", { class: "papel p2", "aria-hidden": "true", text: "📄" }), el("span", { class: "telarana", "aria-hidden": "true", text: "🕸️" })); }
   }
   if (opts.editar) {
     const E = opts.editar, vertical = opts.vertical;
@@ -1659,7 +1750,7 @@ function escena(lista, opts) {
   if (opts.reacciones) for (const c of lista) { const b = sumaReacciones(c, opts.reacciones).bien; if (b > maxBien) { maxBien = b; bandera = c.id; } }
   const objs = lista.map((c, i) => {
     const o = objeto(c, { ...opts, vertical: max === 4, tono: opts.tonoFijo || tonoRaiz(i), bandera: c.id === bandera && niv(c) === 5 });
-    if (c.id === bandera && niv(c) < 5) o.prepend(el("span", { class: "bandera-mini", title: "La que tiene más 👍", text: "🚩" }));
+    if (c.id === bandera && niv(c) < 5) o.prepend(el("span", { class: "bandera-mini", title: "La que más gusta", text: "🚩" }));
     const numPiso = lista.length - 1 - i; // como en el árbol: la primera arriba, la última en la planta baja
     return max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: numPiso === 0 ? "PB" : "P" + numPiso }), o,
       i % 2 === 0 ? vida("peaton" + (i % 4 ? " al-reves" : ""), ["🚶", "🚶‍♀️", "🧑‍💼"][i % 3], `animation-delay:${-i * 5}s`) : null) : o;
@@ -1860,11 +1951,12 @@ async function vistaPropuesta(id, silencioso) {
     alReaccionar: p.publicada ? async (c, tipo) => {
       try {
         const puesta = await rpc("reaccionar", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_tipo: tipo });
+        // Una reacción por persona y carpeta: la mía se sustituye
+        reacs = reacs.filter((r) => !(r.carpeta_id === c.id && r.usuario_id === perfil.id && (puesta || r.tipo === tipo)));
         if (puesta) reacs.push({ carpeta_id: c.id, usuario_id: perfil.id, tipo });
-        else reacs = reacs.filter((r) => !(r.carpeta_id === c.id && r.usuario_id === perfil.id && r.tipo === tipo));
         opts.reacciones = agruparReacciones(reacs);
         pintarArbol();
-        const chip = panel.querySelector(`[data-id="${CSS.escape(c.id)}"] .reac[aria-label="${REACCIONES.find((r) => r.tipo === tipo).texto}"]`);
+        const chip = panel.querySelector(`[data-id="${CSS.escape(c.id)}"] .reac[data-emoji="${CSS.escape(tipo)}"]`);
         if (chip && puesta) chip.classList.add("pop");
       } catch (e) { fallo(e); }
     } : null,
@@ -1899,9 +1991,9 @@ async function vistaPropuesta(id, silencioso) {
     const g = opts.comentarios.get("") || { total: 0, abiertos: 0 };
     botonGenerales.textContent = "💬 Comentarios generales" + (g.total ? ` (${g.total})` : "");
     botonGenerales.classList.toggle("con-abiertos", g.abiertos > 0);
-    const n = reacs.length;
+    const n = reacs.filter((r) => r.tipo !== "duda").length;
     resumenReac.textContent = p.publicada
-      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (coms.length ? `${coms.length} comentario${coms.length === 1 ? "" : "s"}. ` : "") + "Usa 💬 para comentar cualquier carpeta. " + (ambos ? "Clic en el nombre de una carpeta para verla en el mundo. " : "") + (ciudad || ambos ? "Haz clic en un objeto para acercarte. Pasa el ratón por encima para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra." : "Pasa el ratón por una carpeta para reaccionar: 👍 me parece bien, ❓ tengo dudas, ✂️ sobra.")
+      ? (n ? `${n} reacción${n === 1 ? "" : "es"} en carpetas. ` : "") + (coms.length ? `${coms.length} comentario${coms.length === 1 ? "" : "s"}. ` : "") + "Usa 💬 para comentar cualquier carpeta. " + (ambos ? "Clic en el nombre de una carpeta para verla en el mundo. " : "") + (ciudad || ambos ? "Haz clic en un objeto para acercarte. Pasa el ratón por encima y pulsa ☺ para reaccionar con un emoji." : "Pasa el ratón por una carpeta y pulsa ☺ para reaccionar con un emoji.")
       : "";
   }
   let selector = el("span");
