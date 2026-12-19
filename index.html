@@ -3063,7 +3063,6 @@ async function vistaEditor(id) {
     } else {
       f.append(el("span", { class: "nombre", title: "Haz clic para renombrar", text: c.nombre, onclick: () => { editandoId = c.id; pintar(); } }));
       f.append(insigniaTeams(c, info.prof, info.ruta));
-      if (c.hijos.length) { const N = NIVELES[nivelesPrevios.get(c.id) ?? nivelDe(c)]; f.append(el("span", { class: "nivel" + (crecidos.has(c.id) ? " crece" : ""), title: "Así se verá en el mundo", text: N.emoji + " " + N.nombre })); }
       f.append(c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }));
       const marcas = marcasCarpeta(c, optsComentarios, false);
       if (marcas) f.append(...marcas);
