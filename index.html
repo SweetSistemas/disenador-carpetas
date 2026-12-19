@@ -752,6 +752,24 @@
   .tarjeta-tematica .icono-tematica { flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px; text-decoration: none;
     background: linear-gradient(160deg, #fff, #eef3f0); border: 1px solid var(--borde); border-radius: 16px; box-shadow: 0 4px 0 var(--canto); }
   .tarjeta-tematica .lider { margin-top: 4px; }
+  .tarjeta-tematica { flex-wrap: wrap; }
+  .tarjeta-tematica > .cuerpo { flex: 1 1 0; }
+  .desplegable-tematica { flex: 1 1 100%; display: grid; gap: 10px; padding-top: 14px; border-top: 1px dashed var(--borde); animation: desplegar .2s ease-out; }
+  @keyframes desplegar { from { opacity: 0; transform: translateY(-4px); } }
+  .mini-propuesta { border: 1px solid var(--borde); border-radius: 14px; background: #fbfcfb; padding: 10px 12px; }
+  .mini-propuesta.abierta { background: #fff; box-shadow: 0 3px 0 var(--canto); }
+  .mini-cabecera { display: flex; align-items: center; gap: 12px; }
+  .mini-cabecera .cuerpo { flex: 1; min-width: 0; }
+  .mini-cabecera h4 { margin: 0 0 2px; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .mini-cabecera h4 a { color: var(--tinta); text-decoration: none; }
+  .mini-cabecera h4 a:hover { text-decoration: underline; }
+  .mini-cabecera .voto { min-width: 54px; padding: 6px; }
+  .mini-cabecera .ver-carpetas { white-space: nowrap; }
+  .arbol-desplegado { margin: 10px 0 0; overflow-x: auto; }
+  .pie-desplegable { margin: 0; }
+  button.desplegar.activo { background: #e3efe9; }
+  @media (max-width: 600px) { .mini-cabecera { flex-wrap: wrap; } .mini-cabecera .cuerpo { flex: 1 1 calc(100% - 80px); } .mini-cabecera .ver-carpetas { flex: 1 1 100%; } }
+  @media (prefers-reduced-motion: reduce) { .desplegable-tematica { animation: none; } }
   .acciones-tematica { display: inline-flex; flex-wrap: wrap; gap: 8px; }
   .acciones-tematica button { white-space: nowrap; }
   .etiqueta.tematica { text-decoration: none; background: #eef3f0; color: var(--acento-osc); border: 1px solid var(--borde); }
@@ -1263,8 +1281,85 @@ function botonesTematica(t, alCambiar, alEliminar) {
       try { await rpc("eliminar_tematica", { p_id: t.id }); aviso("Temática eliminada"); alEliminar(); } catch (e) { fallo(e); }
     } }, "🗑 Eliminar"));
 }
+// Desplegables de la pantalla de temáticas (se recuerdan al votar o reaccionar)
+const tematicasAbiertas = new Set(), propuestasAbiertas = new Set();
+let arbolesDesplegados = new Map();
+// Árbol de una propuesta para ver dentro de un desplegable, con reacciones y comentarios
+function arbolDesplegable(p, ctx) {
+  const caja = el("div", { class: "arbol-desplegado panel" }, el("p", { class: "cargando", text: "Cargando carpetas…" }));
+  (async () => {
+    let datos, reacs, coms;
+    try {
+      [datos, reacs, coms] = await Promise.all([
+        rpc("obtener_propuesta", { p_id: p.id }).then((r) => r[0] || null),
+        leer("reacciones?select=carpeta_id,usuario_id,tipo&propuesta_id=eq." + encodeURIComponent(p.id)),
+        rpc("comentarios_de", { p_propuesta_id: p.id }).catch(() => []),
+      ]);
+    } catch (e) { caja.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las carpetas." })); return; }
+    if (!datos) { caja.replaceChildren(el("p", { class: "vacio", text: "Esta propuesta ya no está publicada." })); return; }
+    const arbol = normalizar(datos.estructura);
+    const cerradas = new Set();
+    const conversacion = {
+      propuesta: datos, usuarios: ctx.usuarios, lista: coms,
+      cargar: () => rpc("comentarios_de", { p_propuesta_id: p.id }),
+      editarNota: async (c, texto) => { await rpc("editar_nota", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_texto: texto }); c.descripcion = texto; },
+      alCambiar: () => { coms = conversacion.lista; opts.comentarios = agruparComentarios(coms); pintar(); },
+    };
+    const opts = {
+      repintar: () => pintar(),
+      comentarios: agruparComentarios(coms),
+      puedeComentar: true,
+      alAbrirCarpeta: (c) => abrirConversacion(c, conversacion),
+      usuarios: ctx.usuarios,
+      reacciones: agruparReacciones(reacs),
+      alReaccionar: async (c, tipo) => {
+        try {
+          const puesta = await rpc("reaccionar", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_tipo: tipo });
+          reacs = reacs.filter((r) => !(r.carpeta_id === c.id && r.usuario_id === perfil.id && (puesta || r.tipo === tipo)));
+          if (puesta) reacs.push({ carpeta_id: c.id, usuario_id: perfil.id, tipo });
+          opts.reacciones = agruparReacciones(reacs);
+          pintar();
+          const chip = caja.querySelector(`[data-id="${CSS.escape(c.id)}"] .reac[data-emoji="${CSS.escape(tipo)}"]`);
+          if (chip && puesta) chip.classList.add("pop");
+        } catch (e) { fallo(e); }
+      },
+    };
+    function pintar() {
+      caja.replaceChildren(arbol.length ? arbolLectura(arbol, cerradas, opts) : el("p", { class: "vacio", text: "Esta propuesta no tiene carpetas." }));
+    }
+    pintar();
+  })();
+  return caja;
+}
+function desplegableTematica(t, suyas, ctx, votos, recargar, repintar) {
+  const MEDALLAS = ["🥇", "🥈", "🥉"];
+  const ordenadas = [...suyas].sort((a, b) => votos(b.id) - votos(a.id) || b.publicada_en.localeCompare(a.publicada_en));
+  return el("div", { class: "desplegable-tematica" },
+    ...ordenadas.map((p, i) => {
+      const abierta = propuestasAbiertas.has(p.id);
+      const medalla = votos(p.id) > 0 && i < 3 ? MEDALLAS[i] + " " : "";
+      const fila = el("div", { class: "mini-propuesta" + (abierta ? " abierta" : "") },
+        el("div", { class: "mini-cabecera" },
+          botonVoto(p, ctx, recargar),
+          el("div", { class: "cuerpo" },
+            el("h4", {}, medalla, el("a", { href: "#/p/" + p.id, text: p.titulo }), etiquetas(p, ctx)),
+            el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p, ctx) }))),
+          el("button", { type: "button", class: "ver-carpetas", "aria-expanded": String(abierta), onclick: () => {
+            if (propuestasAbiertas.has(p.id)) propuestasAbiertas.delete(p.id); else propuestasAbiertas.add(p.id);
+            repintar();
+          } }, abierta ? "▾ Ocultar carpetas" : "▸ Ver carpetas")));
+      if (abierta) {
+        const arbol = arbolesDesplegados.get(p.id) || arbolDesplegable(p, ctx);
+        arbolesDesplegados.set(p.id, arbol);
+        fila.append(arbol);
+      }
+      return fila;
+    }),
+    el("p", { class: "meta pie-desplegable" }, el("a", { href: "#/t/" + t.id, text: "Abrir la temática" }), " para ordenar, comparar o crear tu versión."));
+}
 async function vistaTematicas(silencioso) {
   const ruta = rutaActual;
+  if (silencioso !== true) arbolesDesplegados = new Map();
   if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando temáticas…" }));
   await cargarTematicas();
   if (rutaActual !== ruta) return;
@@ -1276,6 +1371,8 @@ async function vistaTematicas(silencioso) {
   if (rutaActual !== ruta) return;
   const votos = (id) => ctx.votos.filter((v) => v.propuesta_id === id).length;
   const lista = [...tematicas].sort((a, b) => (b.general - a.general) || a.creada_en.localeCompare(b.creada_en));
+  pintar();
+  function pintar() {
   const tarjetas = lista.map((t) => {
     const suyas = propuestas.filter((p) => p.tematica_id === t.id);
     const mejor = [...suyas].sort((a, b) => votos(b.id) - votos(a.id) || b.publicada_en.localeCompare(a.publicada_en))[0];
@@ -1289,13 +1386,18 @@ async function vistaTematicas(silencioso) {
         mejor && votos(mejor.id) ? el("div", { class: "meta lider" }, "🥇 Va ganando: ", el("a", { href: "#/p/" + mejor.id, text: mejor.titulo }), ` (${votos(mejor.id)} voto${votos(mejor.id) === 1 ? "" : "s"})`)
           : suyas.length ? el("div", { class: "meta lider" }, "Aún sin votos") : null,
         el("div", { class: "barra", style: "margin-bottom:0" },
-          el("a", { class: "boton", href: "#/t/" + t.id }, "Ver propuestas"),
+          suyas.length ? el("button", { type: "button", class: "desplegar" + (tematicasAbiertas.has(t.id) ? " activo" : ""), "aria-expanded": String(tematicasAbiertas.has(t.id)), onclick: () => {
+            if (tematicasAbiertas.has(t.id)) tematicasAbiertas.delete(t.id); else tematicasAbiertas.add(t.id);
+            pintar();
+          } }, (tematicasAbiertas.has(t.id) ? "▾ Ocultar propuestas" : "▸ Ver propuestas") + ` (${suyas.length})`)
+            : el("a", { class: "boton", href: "#/t/" + t.id }, "Abrir"),
           el("button", { type: "button", onclick: () => abrirEditorNuevo([], null, t.id) }, "＋ Nueva propuesta"),
-          puedeCambiarTematica(t) ? botonesTematica(t, () => vistaTematicas(true), () => vistaTematicas(true)) : null)));
+          puedeCambiarTematica(t) ? botonesTematica(t, () => vistaTematicas(true), () => vistaTematicas(true)) : null)),
+      tematicasAbiertas.has(t.id) && suyas.length ? desplegableTematica(t, suyas, ctx, votos, () => vistaTematicas(true), pintar) : null);
   });
   app.replaceChildren(
     el("h1", { text: "Temáticas" }),
-    el("p", { class: "meta", text: "Cada temática agrupa las propuestas sobre un mismo tema. Entra en una para ver sus propuestas, votarlas y crear la tuya." }),
+    el("p", { class: "meta", text: "Cada temática agrupa las propuestas sobre un mismo tema. Pulsa «Ver propuestas» para verlas aquí mismo, votarlas y reaccionar a sus carpetas, o entra en la temática para ordenarlas y compararlas." }),
     el("div", { class: "barra" },
       el("button", { class: "principal", onclick: async () => {
         const n = await pedirNombreTematica("Nueva temática");
@@ -1303,6 +1405,7 @@ async function vistaTematicas(silencioso) {
         try { const id = await rpc("crear_tematica", { p_nombre: n }); aviso("Temática creada"); location.hash = "#/t/" + id; } catch (e) { fallo(e); }
       } }, "＋ Nueva temática")),
     ...tarjetas);
+  }
 }
 
 // ===== Acciones sobre una propuesta =====
@@ -1324,8 +1427,24 @@ function botonesGestion(p, alCambiar, alEliminar) {
     el("a", { class: "boton", href: "#/editor/" + p.id }, "✎ Editar"),
     p.publicada ? el("button", { onclick: () => despublicar(p, alCambiar) }, "Despublicar")
                 : el("button", { class: "principal", onclick: () => publicar(p, alCambiar) }, "Publicar"),
+    tematicas && tematicas.length > 1 ? el("button", { onclick: () => cambiarTematica(p, alCambiar) }, "🗂️ Cambiar temática") : null,
     el("button", { class: "peligro", onclick: () => eliminar(p, alEliminar) }, "Eliminar"),
   ];
+}
+// Mueve una propuesta propia a otra temática (no la marca como «Editada»)
+async function cambiarTematica(p, alTerminar) {
+  const sel = el("select", { "aria-label": "Temática" }, tematicas.map((t) => el("option", { value: t.id, text: t.nombre })));
+  sel.value = p.tematica_id;
+  const ok = await dialogo("Cambiar de temática", el("div", { class: "campos" }, el("label", { text: `Mover «${p.titulo}» a la temática` }), sel),
+    [{ texto: "Cancelar", valor: false }, { texto: "Mover", valor: true, clase: "principal" }]);
+  if (!ok || sel.value === p.tematica_id) return;
+  try {
+    const d = (await rpc("obtener_propuesta", { p_id: p.id }))[0];
+    if (!d) throw new Error("La propuesta ya no existe.");
+    await rpc("guardar_propuesta", { p_id: p.id, p_titulo: d.titulo, p_explicacion: d.explicacion, p_estructura: d.estructura, p_basada_en: d.basada_en, p_tematica_id: sel.value });
+    aviso(`Propuesta movida a «${(tematicaDe(sel.value) || {}).nombre}»`);
+    alTerminar();
+  } catch (e) { fallo(e); }
 }
 
 // ===== Vista: mis propuestas =====
