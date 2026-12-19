@@ -1336,8 +1336,13 @@ function abrirSelectorEmoji(ancla, alElegir, { rapidos = false, marcado = null }
   const tecla = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cerrar(); ancla.focus(); } };
   setTimeout(() => document.addEventListener("pointerdown", fuera, true), 0);
   document.addEventListener("keydown", tecla, true);
-  addEventListener("scroll", cerrar, { once: true, capture: true });
-  function cerrar() { caja.remove(); document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", tecla, true); }
+  // Al desplazar la página o la ventana de comentarios, el desplegable sigue a su botón; desplazarse dentro de él no lo cierra
+  const seguir = (ev) => { if (caja.contains(ev.target)) return; if (!ancla.isConnected) return cerrar(); colocar(); };
+  addEventListener("scroll", seguir, true); addEventListener("resize", seguir);
+  function cerrar() {
+    caja.remove(); document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", tecla, true);
+    removeEventListener("scroll", seguir, true); removeEventListener("resize", seguir);
+  }
 }
 
 // Chips de reacciones (emoji + cuántos) y botón para añadir. grupos: { emoji: [usuario_id] }
