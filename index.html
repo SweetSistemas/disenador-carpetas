@@ -746,6 +746,25 @@
   .caja-texto .botones .hueco { flex: 1; }
   .boton-emoji { --alto: 0px; padding: 4px 9px; font-size: 18px; line-height: 1; }
   @media (prefers-reduced-motion: reduce) { .selector-emoji { animation: none; } .selector-emoji .emo:hover { transform: none; } }
+
+  /* ===== Temáticas ===== */
+  .tarjeta-tematica { align-items: flex-start; }
+  .tarjeta-tematica .icono-tematica { flex: none; width: 64px; height: 64px; display: grid; place-items: center; font-size: 34px; text-decoration: none;
+    background: linear-gradient(160deg, #fff, #eef3f0); border: 1px solid var(--borde); border-radius: 16px; box-shadow: 0 4px 0 var(--canto); }
+  .tarjeta-tematica .lider { margin-top: 4px; }
+  .acciones-tematica { display: inline-flex; flex-wrap: wrap; gap: 8px; }
+  .acciones-tematica button { white-space: nowrap; }
+  .etiqueta.tematica { text-decoration: none; background: #eef3f0; color: var(--acento-osc); border: 1px solid var(--borde); }
+  /* ===== Etiquetas de Teams ===== */
+  .teams { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 11px; font-weight: 700; line-height: 1; padding: 3px 7px; border-radius: 99px; white-space: nowrap; }
+  .teams b { font-weight: 800; }
+  .teams.t-equipo { background: #e9e6fb; color: #4b3fa6; }
+  .teams.t-canal { background: #e2f0fb; color: #22609a; }
+  .teams.t-compartida { background: #f1f1ec; color: #6b6b5f; font-weight: 600; }
+  .teams.con-aviso { box-shadow: inset 0 0 0 1.5px #d99a1e; }
+  .obj > .teams { margin-top: 2px; font-size: 10px; padding: 2px 6px; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+  .obj > .teams.t-compartida { background: rgba(255,255,255,.9); }
+  .obj > .teams.con-aviso { box-shadow: inset 0 0 0 1.5px #d99a1e, 0 1px 2px rgba(0,0,0,.12); }
 </style>
 </head>
 <body>
@@ -884,7 +903,7 @@ function pintarCabecera() {
   if (!perfil) return;
   const h = location.hash || "#/";
   menu.append(...[
-    el("a", { href: "#/", class: h === "#/" ? "activo" : null }, "Propuestas"),
+    el("a", { href: "#/", class: h === "#/" || h.startsWith("#/t/") || h.startsWith("#/p/") ? "activo" : null }, tematicas ? "Temáticas" : "Propuestas"),
     el("a", { href: "#/mis", class: h === "#/mis" ? "activo" : null }, "Mis propuestas"),
     el("a", { href: "#/perfil", class: h === "#/perfil" ? "activo" : null }, "Mi perfil"),
     perfil.es_admin ? el("a", { href: "#/usuarios", class: h === "#/usuarios" ? "activo" : null }, "Usuarios") : null].filter(Boolean));
@@ -1089,13 +1108,27 @@ async function enrutar() {
   if (h.startsWith("#/p/")) return vistaPropuesta(decodeURIComponent(h.slice(4)));
   if (h.startsWith("#/comparar/")) { const [x, y] = h.slice(11).split("/"); return vistaComparar(decodeURIComponent(x), decodeURIComponent(y)); }
   if (h.startsWith("#/editor/")) return vistaEditor(decodeURIComponent(h.slice(9)));
-  return vistaLista();
+  if (h.startsWith("#/t/")) return vistaLista(false, decodeURIComponent(h.slice(4)));
+  return vistaTematicas();
 }
 window.addEventListener("hashchange", enrutar);
 window.addEventListener("beforeunload", (ev) => { if (editorSucio) { ev.preventDefault(); ev.returnValue = ""; } });
 
 // ===== Datos =====
-const CAMPOS = "id,titulo,explicacion,basada_en,publicada,publicada_en,editada_en,creada_en,actualizada_en,usuario_id";
+const CAMPOS_BASE = "id,titulo,explicacion,basada_en,publicada,publicada_en,editada_en,creada_en,actualizada_en,usuario_id";
+// Temáticas (cambio 9). Si la base de datos aún no las tiene, la web funciona como antes, sin temáticas.
+let tematicas = null;
+async function cargarTematicas() {
+  const antes = !!tematicas;
+  try { tematicas = await leer("tematicas?select=id,nombre,usuario_id,general,creada_en&order=creada_en"); }
+  catch { tematicas = null; }
+  if (antes !== !!tematicas) pintarCabecera();
+  return tematicas;
+}
+const camposPropuesta = () => CAMPOS_BASE + (tematicas ? ",tematica_id" : "");
+const tematicaDe = (id) => (tematicas || []).find((t) => t.id === id) || null;
+const tematicaGeneral = () => (tematicas || []).find((t) => t.general) || (tematicas || [])[0] || null;
+const puedeCambiarTematica = (t) => perfil && t && (t.usuario_id === perfil.id || perfil.es_admin);
 
 async function cargarVotosYPerfiles() {
   const [votos, perfiles] = await Promise.all([
@@ -1146,17 +1179,23 @@ function etiquetas(p, ctx) {
 // ===== Vista: lista de propuestas publicadas =====
 let orden = localStorage.getItem("dc_orden") || "votos";
 
-async function vistaLista(silencioso) {
+async function vistaLista(silencioso, tematicaId) {
+  const ruta = rutaActual;
   if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando propuestas…" }));
   let propuestas, ctx, reacs;
   try {
+    await cargarTematicas();
     [propuestas, ctx, reacs] = await Promise.all([
-      leer("propuestas?select=" + CAMPOS + "&publicada=eq.true&order=publicada_en.desc"),
+      leer("propuestas?select=" + camposPropuesta() + "&publicada=eq.true&order=publicada_en.desc"),
       cargarVotosYPerfiles(),
       leer("reacciones?select=propuesta_id").catch(() => []),
     ]);
   } catch (e) { fallo(e); app.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las propuestas. Recarga la página en un momento." })); return; }
-  if (rutaActual !== "#/" && rutaActual !== "") return;
+  if (rutaActual !== ruta) return;
+  const tematica = tematicas && tematicaId ? (tematicaId === "general" ? tematicaGeneral() : tematicaDe(tematicaId)) : null;
+  if (tematicas && tematicaId && !tematica) { app.replaceChildren(el("p", { class: "vacio" }, "Esa temática ya no existe. ", el("a", { href: "#/", text: "Ver las temáticas" }))); return; }
+  if (tematica) propuestas = propuestas.filter((p) => p.tematica_id === tematica.id);
+  const recargar = () => vistaLista(true, tematicaId);
 
   const cuenta = (id) => ctx.votos.filter((v) => v.propuesta_id === id).length;
   const porId = Object.fromEntries(propuestas.map((p) => [p.id, p]));
@@ -1167,7 +1206,7 @@ async function vistaLista(silencioso) {
     el("option", { value: "votos", text: "Más votadas primero" }),
     el("option", { value: "recientes", text: "Más recientes primero" }));
   selOrden.value = orden;
-  selOrden.addEventListener("change", () => { orden = selOrden.value; localStorage.setItem("dc_orden", orden); vistaLista(true); });
+  selOrden.addEventListener("change", () => { orden = selOrden.value; localStorage.setItem("dc_orden", orden); recargar(); });
 
   const maxVotos = Math.max(1, ...propuestas.map((p) => cuenta(p.id)));
   const MEDALLAS = ["🥇", "🥈", "🥉"];
@@ -1177,7 +1216,7 @@ async function vistaLista(silencioso) {
     const nReac = reacs.filter((r) => r.propuesta_id === p.id).length;
     const medalla = orden === "votos" && votos > 0 && i < 3 ? MEDALLAS[i] : null;
     return el("div", { class: "tarjeta" + (medalla && i === 0 ? " podio-1" : "") },
-      botonVoto(p, ctx, () => vistaLista(true)),
+      botonVoto(p, ctx, recargar),
       el("div", { class: "cuerpo" },
         el("h3", {}, medalla ? el("span", { class: "medalla", title: "Puesto " + (i + 1), text: medalla + " " }) : null, el("a", { href: "#/p/" + p.id, text: p.titulo }), etiquetas(p, ctx)),
         el("div", { class: "meta" }, "Por ", el("strong", { text: nombreAutor(p, ctx) }), " · " + fecha(p.publicada_en),
@@ -1189,12 +1228,81 @@ async function vistaLista(silencioso) {
   });
 
   app.replaceChildren(
-    el("h1", { text: "Propuestas" }),
-    el("p", { class: "meta", text: "Mira las propuestas, vota las que te convenzan y crea tu propia versión a partir de cualquiera de ellas." }),
+    tematica ? el("p", {}, el("a", { href: "#/", text: "← Todas las temáticas" })) : null,
+    el("h1", { text: tematica ? "🗂️ " + tematica.nombre : "Propuestas" }),
+    el("p", { class: "meta", text: tematica
+      ? "Las propuestas de esta temática. Vota las que te convenzan y crea tu propia versión a partir de cualquiera de ellas."
+      : "Mira las propuestas, vota las que te convenzan y crea tu propia versión a partir de cualquiera de ellas." }),
     el("div", { class: "barra" },
-      el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null) }, "＋ Nueva propuesta desde cero"),
+      el("button", { class: "principal", onclick: () => abrirEditorNuevo([], null, tematica && tematica.id) }, tematica ? "＋ Nueva propuesta en esta temática" : "＋ Nueva propuesta desde cero"),
+      tematica && puedeCambiarTematica(tematica) ? botonesTematica(tematica, recargar, () => (location.hash = "#/")) : null,
       el("span", { class: "derecha" }, selOrden)),
-    ...(tarjetas.length ? tarjetas : [el("p", { class: "vacio", text: "Todavía no hay propuestas publicadas. ¡Crea la primera!" })]));
+    ...(tarjetas.length ? tarjetas : [el("p", { class: "vacio", text: tematica ? "Todavía no hay propuestas publicadas en esta temática. ¡Crea la primera!" : "Todavía no hay propuestas publicadas. ¡Crea la primera!" })]));
+}
+
+// ===== Temáticas: primero el tema, dentro sus propuestas =====
+async function pedirNombreTematica(titulo, valor = "") {
+  const inp = el("input", { type: "text", maxlength: "80", value: valor, placeholder: "Ej.: Carpetas de Recepción" });
+  setTimeout(() => { inp.focus(); inp.select(); }, 30);
+  inp.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); inp.closest("dialog").querySelector("button.principal").click(); } });
+  const ok = await dialogo(titulo, el("div", { class: "campos" }, el("label", { text: "Nombre de la temática" }), inp),
+    [{ texto: "Cancelar", valor: false }, { texto: "Guardar", valor: true, clase: "principal" }]);
+  const v = inp.value.trim();
+  return ok && v ? v : null;
+}
+function botonesTematica(t, alCambiar, alEliminar) {
+  return el("span", { class: "acciones-tematica" },
+    el("button", { type: "button", onclick: async () => {
+      const n = await pedirNombreTematica("Renombrar temática", t.nombre);
+      if (!n || n === t.nombre) return;
+      try { await rpc("renombrar_tematica", { p_id: t.id, p_nombre: n }); aviso("Temática renombrada"); alCambiar(); } catch (e) { fallo(e); }
+    } }, "✎ Renombrar"),
+    t.general ? null : el("button", { type: "button", class: "peligro", onclick: async () => {
+      const g = tematicaGeneral();
+      if (!confirm(`¿Eliminar la temática «${t.nombre}»? Sus propuestas no se pierden: pasan a «${g ? g.nombre : "General"}».`)) return;
+      try { await rpc("eliminar_tematica", { p_id: t.id }); aviso("Temática eliminada"); alEliminar(); } catch (e) { fallo(e); }
+    } }, "🗑 Eliminar"));
+}
+async function vistaTematicas(silencioso) {
+  const ruta = rutaActual;
+  if (silencioso !== true) app.replaceChildren(el("p", { class: "cargando", text: "Cargando temáticas…" }));
+  await cargarTematicas();
+  if (rutaActual !== ruta) return;
+  if (!tematicas) return vistaLista(silencioso); // base de datos sin el cambio 9
+  let propuestas, ctx;
+  try {
+    [propuestas, ctx] = await Promise.all([leer("propuestas?select=" + camposPropuesta() + "&publicada=eq.true"), cargarVotosYPerfiles()]);
+  } catch (e) { fallo(e); return; }
+  if (rutaActual !== ruta) return;
+  const votos = (id) => ctx.votos.filter((v) => v.propuesta_id === id).length;
+  const lista = [...tematicas].sort((a, b) => (b.general - a.general) || a.creada_en.localeCompare(b.creada_en));
+  const tarjetas = lista.map((t) => {
+    const suyas = propuestas.filter((p) => p.tematica_id === t.id);
+    const mejor = [...suyas].sort((a, b) => votos(b.id) - votos(a.id) || b.publicada_en.localeCompare(a.publicada_en))[0];
+    const autor = ctx.usuarios[t.usuario_id];
+    return el("div", { class: "tarjeta tarjeta-tematica" },
+      el("a", { class: "icono-tematica", href: "#/t/" + t.id, "aria-hidden": "true", tabindex: "-1", text: "🗂️" }),
+      el("div", { class: "cuerpo" },
+        el("h3", {}, el("a", { href: "#/t/" + t.id, text: t.nombre })),
+        el("div", { class: "meta" }, `${suyas.length} propuesta${suyas.length === 1 ? "" : "s"} publicada${suyas.length === 1 ? "" : "s"}`,
+          autor ? [" · creada por ", el("strong", { text: autor.nombre })] : null),
+        mejor && votos(mejor.id) ? el("div", { class: "meta lider" }, "🥇 Va ganando: ", el("a", { href: "#/p/" + mejor.id, text: mejor.titulo }), ` (${votos(mejor.id)} voto${votos(mejor.id) === 1 ? "" : "s"})`)
+          : suyas.length ? el("div", { class: "meta lider" }, "Aún sin votos") : null,
+        el("div", { class: "barra", style: "margin-bottom:0" },
+          el("a", { class: "boton", href: "#/t/" + t.id }, "Ver propuestas"),
+          el("button", { type: "button", onclick: () => abrirEditorNuevo([], null, t.id) }, "＋ Nueva propuesta"),
+          puedeCambiarTematica(t) ? botonesTematica(t, () => vistaTematicas(true), () => vistaTematicas(true)) : null)));
+  });
+  app.replaceChildren(
+    el("h1", { text: "Temáticas" }),
+    el("p", { class: "meta", text: "Cada temática agrupa las propuestas sobre un mismo tema. Entra en una para ver sus propuestas, votarlas y crear la tuya." }),
+    el("div", { class: "barra" },
+      el("button", { class: "principal", onclick: async () => {
+        const n = await pedirNombreTematica("Nueva temática");
+        if (!n) return;
+        try { const id = await rpc("crear_tematica", { p_nombre: n }); aviso("Temática creada"); location.hash = "#/t/" + id; } catch (e) { fallo(e); }
+      } }, "＋ Nueva temática")),
+    ...tarjetas);
 }
 
 // ===== Acciones sobre una propuesta =====
@@ -1229,6 +1337,7 @@ async function vistaMis(silencioso) {
       rpc("mis_propuestas"),
       cargarVotosYPerfiles(),
       rpc("mis_comentarios").catch(() => []),
+      cargarTematicas(),
     ]);
   } catch (e) { fallo(e); return; }
   if (rutaActual !== "#/mis") return;
@@ -1243,7 +1352,8 @@ async function vistaMis(silencioso) {
   const filas = propuestas.map((p) => el("div", { class: "tarjeta" },
     botonVoto(p, ctx, () => vistaMis(true)),
     el("div", { class: "cuerpo" },
-      el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? el("span", { class: "etiqueta publicada", text: "Publicada" }) : null, etiquetas(p, ctx), insigniaCom(p)),
+      el("h3", {}, el("a", { href: "#/p/" + p.id, text: p.titulo }), p.publicada ? el("span", { class: "etiqueta publicada", text: "Publicada" }) : null, etiquetas(p, ctx), insigniaCom(p),
+        tematicaDe(p.tematica_id) ? el("a", { class: "etiqueta tematica", href: "#/t/" + p.tematica_id, title: "Temática", text: "🗂️ " + tematicaDe(p.tematica_id).nombre }) : null),
       el("div", { class: "meta", text: "Última modificación: " + fecha(p.actualizada_en) + (p.publicada_en ? " · publicada por primera vez: " + fecha(p.publicada_en) : "") }),
       p.explicacion ? el("div", { class: "explicacion", text: p.explicacion }) : null,
       el("div", { class: "barra", style: "margin-bottom:0" }, botonesGestion(p, vistaMis, vistaMis)))));
@@ -1596,6 +1706,33 @@ function decoracion(i) {
 
 // ===== Mundo por niveles: cada carpeta es un objeto según lo profunda que es =====
 // 0 carpeta · 1 estantería · 2 archivador · 3 oficina · 4 planta · 5+ edificio
+// ===== Teams: el primer nivel es un equipo, el segundo un canal y lo demás, carpetas compartidas del canal =====
+const TEAMS = [
+  { clave: "equipo", texto: "Equipo", icono: "👥", ayuda: "En Teams será un equipo" },
+  { clave: "canal", texto: "Canal", icono: "#", ayuda: "En Teams será un canal de su equipo" },
+  { clave: "compartida", texto: "Compartida", icono: "📁", ayuda: "En Teams será una carpeta en los archivos del canal" },
+];
+const teamsDe = (prof) => TEAMS[Math.min(prof, 2)];
+// Avisos suaves de los límites de Teams y SharePoint (no impiden nada)
+function avisosTeams(c, prof, ruta) {
+  const a = [];
+  const nombre = c.nombre.trim();
+  if (prof <= 1 && /[~#%&*:<>?/\\|"{}]/.test(nombre)) a.push(`Teams no admite estos caracteres en el nombre de un ${prof ? "canal" : "equipo"}: ~ # % & * : < > ? / \\ | " { }`);
+  else if (prof > 1 && /[*:<>?/\\|"]/.test(nombre)) a.push('SharePoint no admite estos caracteres en carpetas: * : < > ? / \\ | "');
+  if (prof === 1 && nombre.length > 50) a.push(`El nombre de un canal puede tener 50 caracteres como mucho (tiene ${nombre.length})`);
+  if (prof === 0 && c.hijos.length > 200) a.push(`Un equipo puede tener 200 canales como mucho (tiene ${c.hijos.length})`);
+  if (/\.$/.test(nombre)) a.push("Teams no admite nombres que terminen en punto");
+  const largo = (ruta ? ruta + "/" : "") + nombre;
+  if (largo.length > 400) a.push(`La ruta completa tiene ${largo.length} caracteres; a partir de 400 SharePoint puede dar problemas`);
+  return a;
+}
+function insigniaTeams(c, prof, ruta) {
+  if (prof === undefined || prof === null) return null;
+  const T = teamsDe(prof), avisos = avisosTeams(c, prof, ruta);
+  return el("span", { class: "teams t-" + T.clave + (avisos.length ? " con-aviso" : ""), title: T.ayuda + (avisos.length ? "\n⚠️ " + avisos.join("\n⚠️ ") : "") },
+    el("b", { text: T.icono }), T.texto, avisos.length ? el("span", { class: "aviso-teams", "aria-label": "Aviso de Teams", text: " ⚠️" }) : null);
+}
+
 const NIVELES = [
   { clave: "carpeta", nombre: "Carpeta", emoji: "📁" },
   { clave: "estanteria", nombre: "Estantería", emoji: "📚" },
@@ -1696,6 +1833,7 @@ function objeto(c, opts) {
     dibujo = el("div", { class: "d-carpeta" }, el("span", { text: iconoCarpeta(c.nombre, false) }));
   }
   o.append(dibujo,
+    opts.prof !== undefined ? insigniaTeams(c, opts.prof, opts.rutaTeams) : null,
     el("span", { class: "rotulo" }, nivel < 5 ? el("span", { class: "rotulo-icono", text: iconoCarpeta(c.nombre, false) }) : null, c.nombre),
     el("span", { class: "tipo", text: N.emoji + " " + N.nombre }));
   if (opts.reacciones && opts.alReaccionar) o.append(chipsReaccion(c, opts));
@@ -1808,7 +1946,7 @@ function vistaCiudad(arbol, opts) {
     });
     if (opts.alNavegar) opts.alNavegar(estado.ruta);
     cont.replaceChildren(migas,
-      el("div", { class: "marco-escena" }, escena(lista, { ...opts, tope, tonoFijo: tono, titulo: actual ? actual.nombre : null, animacion, alAbrir: entrar,
+      el("div", { class: "marco-escena" }, escena(lista, { ...opts, prof: nodos.length, rutaTeams: nodos.map((n) => n.nombre).join("/"), tope, tonoFijo: tono, titulo: actual ? actual.nombre : null, animacion, alAbrir: entrar,
         alCrearAqui: opts.editar ? () => opts.editar.crear(actual || null) : null })),
       el("p", { class: "meta ayuda-mundo", text: nodos.length
         ? "Clic en un objeto para acercarte. «Alejarse» o las migas para volver."
@@ -1887,7 +2025,7 @@ function ciudadComparada(arbolA, arbolB, marcasA, marcasB, titA, titB) {
 
 // ===== Vista: árbol de solo lectura =====
 // opts: { repintar, reacciones (Map), usuarios, alReaccionar, marcas (Map id -> clase) }
-function arbolLectura(lista, cerradas, opts = {}, nivel = 0) {
+function arbolLectura(lista, cerradas, opts = {}, nivel = 0, ruta = "") {
   const ul = el("ul", { class: "arbol" });
   lista.forEach((c, i) => {
     const tieneHijos = c.hijos.length > 0;
@@ -1899,10 +2037,11 @@ function arbolLectura(lista, cerradas, opts = {}, nivel = 0) {
       caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }),
       opts.alElegir ? el("button", { type: "button", class: "nombre ir-mundo", title: "Verla en el mundo", text: c.nombre, onclick: () => opts.alElegir(c) })
         : el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
+      insigniaTeams(c, nivel, ruta),
       c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }),
       marcasCarpeta(c, { ...opts, plegada: tieneHijos && !abierta }, false),
       opts.reacciones ? chipsReaccion(c, opts) : null));
-    if (tieneHijos && abierta) li.append(arbolLectura(c.hijos, cerradas, opts, nivel + 1));
+    if (tieneHijos && abierta) li.append(arbolLectura(c.hijos, cerradas, opts, nivel + 1, ruta ? ruta + "/" + c.nombre : c.nombre));
     ul.append(li);
   });
   return ul;
@@ -1927,6 +2066,7 @@ async function vistaPropuesta(id, silencioso) {
       cargarVotosYPerfiles(),
       leer("reacciones?select=carpeta_id,usuario_id,tipo&propuesta_id=eq." + encodeURIComponent(id)),
       rpc("comentarios_de", { p_propuesta_id: id }).catch(() => []),
+      cargarTematicas(),
     ]);
     if (p && p.basada_en) base = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0] || null;
   } catch (e) { fallo(e); return; }
@@ -2006,7 +2146,9 @@ async function vistaPropuesta(id, silencioso) {
   pintarArbol();
 
   app.replaceChildren(
-    el("p", {}, el("a", { href: "#/", text: "← Todas las propuestas" })),
+    el("p", {}, tematicaDe(p.tematica_id)
+      ? el("a", { href: "#/t/" + p.tematica_id, text: "← " + tematicaDe(p.tematica_id).nombre })
+      : el("a", { href: "#/", text: "← Todas las propuestas" })),
     el("div", { class: "tarjeta" },
       botonVoto(p, ctx, () => vistaPropuesta(id, true)),
       el("div", { class: "cuerpo" },
@@ -2036,11 +2178,12 @@ async function vistaPropuesta(id, silencioso) {
 async function elegirParaComparar(p) {
   let otras;
   try {
-    const [pub, mias] = await Promise.all([leer("propuestas?select=id,titulo,usuario_id,publicada&publicada=eq.true&order=publicada_en.desc"), rpc("mis_propuestas")]);
+    const [pub, mias] = await Promise.all([leer("propuestas?select=id,titulo,usuario_id,publicada" + (tematicas ? ",tematica_id" : "") + "&publicada=eq.true&order=publicada_en.desc"), rpc("mis_propuestas")]);
     const vistas = new Set();
-    otras = [...mias, ...pub].filter((x) => x.id !== p.id && !vistas.has(x.id) && vistas.add(x.id));
+    // Se compara dentro de la misma temática
+    otras = [...mias, ...pub].filter((x) => x.id !== p.id && (!p.tematica_id || x.tematica_id === p.tematica_id) && !vistas.has(x.id) && vistas.add(x.id));
   } catch (e) { fallo(e); return; }
-  if (!otras.length) { aviso("No hay otras propuestas con las que comparar todavía"); return; }
+  if (!otras.length) { aviso(p.tematica_id ? "No hay otras propuestas en esta temática con las que comparar todavía" : "No hay otras propuestas con las que comparar todavía"); return; }
   let elegida = null;
   await dialogo(`Comparar «${p.titulo}» con…`, el("div", { class: "opciones" }, otras.map((o) => el("button", { type: "button", onclick: (ev) => { elegida = o; ev.currentTarget.closest("dialog").close(); } },
     el("strong", { text: o.titulo }), el("small", { text: o.publicada ? "Publicada" : "Tu borrador" })))), [{ texto: "Cancelar", valor: null }]);
@@ -2256,10 +2399,11 @@ let editor = null;
 
 function respaldarEditor() { if (editor) localStorage.setItem("dc_editor", JSON.stringify(editor)); }
 
-function abrirEditorNuevo(arbol, basada) {
+function abrirEditorNuevo(arbol, basada, tematicaId) {
   editor = {
     id: null, titulo: basada ? "Mi versión de «" + basada.titulo + "»" : "", explicacion: "",
     arbol: clonar(arbol), basada_en: basada ? basada.id : null, basada_titulo: basada ? basada.titulo : null, publicada: false,
+    tematica_id: tematicaId || (basada && basada.tematica_id) || null,
   };
   editorSucio = false;
   localStorage.removeItem("dc_editor");
@@ -2284,7 +2428,7 @@ async function vistaEditor(id) {
         if (!p || !puedeModificar(p)) { app.replaceChildren(el("p", { class: "vacio", text: "No puedes editar esta propuesta." })); return; }
         let basadaTitulo = null;
         if (p.basada_en) { const b = (await rpc("obtener_propuesta", { p_id: p.basada_en }))[0]; basadaTitulo = b && b.titulo; }
-        editor = { id: p.id, titulo: p.titulo, explicacion: p.explicacion, arbol: normalizar(p.estructura), basada_en: p.basada_en, basada_titulo: basadaTitulo, publicada: p.publicada, usuario_id: p.usuario_id };
+        editor = { id: p.id, titulo: p.titulo, explicacion: p.explicacion, arbol: normalizar(p.estructura), basada_en: p.basada_en, basada_titulo: basadaTitulo, publicada: p.publicada, usuario_id: p.usuario_id, tematica_id: p.tematica_id || null };
         editorSucio = false;
       } catch (e) { fallo(e); return; }
       if (rutaActual !== ruta) return;
@@ -2473,6 +2617,7 @@ async function vistaEditor(id) {
       setTimeout(() => { if (inp.isConnected && document.activeElement !== inp) { inp.focus(); inp.select(); } }, 0);
     } else {
       f.append(el("span", { class: "nombre", title: "Haz clic para renombrar", text: c.nombre, onclick: () => { editandoId = c.id; pintar(); } }));
+      f.append(insigniaTeams(c, info.prof, info.ruta));
       if (c.hijos.length) { const N = NIVELES[nivelesPrevios.get(c.id) ?? nivelDe(c)]; f.append(el("span", { class: "nivel" + (crecidos.has(c.id) ? " crece" : ""), title: "Así se verá en el mundo", text: N.emoji + " " + N.nombre })); }
       f.append(c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }));
       const marcas = marcasCarpeta(c, optsComentarios, false);
@@ -2535,11 +2680,11 @@ async function vistaEditor(id) {
     return f;
   }
 
-  function lista(nodos) {
+  function lista(nodos, prof = 0, ruta = "") {
     const ul = el("ul", { class: "arbol" });
     for (const [i, c] of nodos.entries()) {
-      const li = el("li", nodos === arbol ? { style: "--tono:" + tonoRaiz(i) } : {}, fila(c, { lista: nodos }));
-      if (c.hijos.length && !cerradasEditor.has(c.id)) li.append(lista(c.hijos));
+      const li = el("li", nodos === arbol ? { style: "--tono:" + tonoRaiz(i) } : {}, fila(c, { lista: nodos, prof, ruta }));
+      if (c.hijos.length && !cerradasEditor.has(c.id)) li.append(lista(c.hijos, prof + 1, ruta ? ruta + "/" + c.nombre : c.nombre));
       ul.append(li);
     }
     return ul;
@@ -2575,7 +2720,16 @@ async function vistaEditor(id) {
     limpiarAnimaciones();
   }
 
-  // Título y explicación
+  // Temática, título y explicación
+  await cargarTematicas();
+  if (rutaActual !== ruta) return;
+  let selTematica = null;
+  if (tematicas) {
+    if (!tematicaDe(editor.tematica_id)) editor.tematica_id = (tematicaGeneral() || {}).id || null;
+    selTematica = el("select", { "aria-label": "Temática" }, tematicas.map((t) => el("option", { value: t.id, text: t.nombre })));
+    selTematica.value = editor.tematica_id;
+    selTematica.addEventListener("change", () => { editor.tematica_id = selTematica.value; editorSucio = true; respaldarEditor(); });
+  }
   const inpTitulo = el("input", { type: "text", maxlength: "120", value: editor.titulo, placeholder: "Ej.: Organización por departamentos" });
   const inpExpl = el("textarea", { maxlength: "4000", placeholder: "¿Qué cambias y por qué? ¿Qué problema resuelve?" });
   inpExpl.value = editor.explicacion;
@@ -2590,7 +2744,7 @@ async function vistaEditor(id) {
     const datos = { titulo, explicacion: editor.explicacion.trim(), estructura: arbol };
     try {
       let id = editor.id;
-      id = await rpc("guardar_propuesta", { p_id: id, p_titulo: datos.titulo, p_explicacion: datos.explicacion, p_estructura: datos.estructura, p_basada_en: editor.basada_en });
+      id = await rpc("guardar_propuesta", { p_id: id, p_titulo: datos.titulo, p_explicacion: datos.explicacion, p_estructura: datos.estructura, p_basada_en: editor.basada_en, ...(tematicas ? { p_tematica_id: editor.tematica_id } : {}) });
       if (publicarTambien) await rpc("publicar", { p_id: id });
       const msg = publicarTambien ? "¡Propuesta publicada!" : editor.publicada ? "Cambios guardados" : "Borrador guardado";
       editorSucio = false;
@@ -2611,6 +2765,7 @@ async function vistaEditor(id) {
       editor.basada_titulo ? ["Partes de «", el("a", { href: "#/p/" + editor.basada_en, text: editor.basada_titulo }), "». "] : editor.basada_en ? "" : "",
       editor.publicada ? "Los cambios se verán en cuanto guardes." : "Mientras sea un borrador solo lo ves tú."),
     el("div", { class: "campos" },
+      selTematica ? [el("label", { text: "Temática" }), selTematica] : null,
       el("label", { text: "Título" }), inpTitulo,
       el("label", { text: "Explicación" }), inpExpl),
     el("div", { class: "barra" },
