@@ -694,17 +694,12 @@
   .dibujos-3d .obj-edificio .rotulo { display: inline-block; }
   .dibujos-3d .obj-edificio .rotulo-icono { display: inline; }
   .dibujos-3d .obj.abrible:hover > .d3 .spr, .dibujos-3d .obj.abrible:focus-visible > .d3 .spr { filter: brightness(1.06); }
-  .persona3d .anda { position: relative; display: inline-block; }
-  .persona3d .spr { display: block; height: 46px; width: auto; }
-  .persona3d .spr + .spr { position: absolute; inset: 0; opacity: 0; }
-  .persona3d .anda .spr:first-child { animation: paso3d .5s steps(1) infinite; }
-  .persona3d .anda .spr + .spr { animation-name: paso3dB; }
-  @keyframes paso3d { 0% { opacity: 1; } 50% { opacity: 0; } }
-  @keyframes paso3dB { 0% { opacity: 0; } 50% { opacity: 1; } }
-  .piso .persona3d .spr { height: 34px; }
+  .vida.persona3d .anda { display: block; height: 46px; aspect-ratio: 117 / 110; background: 0 0 / 200% 100% no-repeat; animation: paso3d .5s steps(2) infinite; }
+  @keyframes paso3d { from { background-position: 0 0; } to { background-position: 200% 0; } }
+  .piso .vida.persona3d .anda { height: 34px; }
   .vida .spr, .planta-deco .spr { display: block; height: 52px; width: auto; }
   .dibujos-3d .vida.lampara, .dibujos-3d .vida.dispensador, .dibujos-3d .escena .cuadro, .dibujos-3d .piso::before { display: none; }
-  @media (prefers-reduced-motion: reduce) { .persona3d .anda .spr { animation: none !important; } .persona3d .spr + .spr { opacity: 0 !important; } }
+  @media (prefers-reduced-motion: reduce) { .persona3d .anda { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -1504,7 +1499,8 @@ function hashTexto(t) { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.
 function sprite(nombre) { return el("img", { src: "img/mundo/" + nombre + ".webp", class: "spr", alt: "", draggable: "false", decoding: "async" }); }
 function persona3d() {
   const n = PERSONAS_3D[personaSiguiente++ % PERSONAS_3D.length];
-  return el("span", { class: "anda" }, sprite(`persona-${n}-0`), sprite(`persona-${n}-1`));
+  // Una tira con los dos pasos: se cambia de paso moviendo el fondo, sin que la figura llegue a desaparecer
+  return el("span", { class: "anda", style: `background-image:url(img/mundo/persona-${n}.webp)` });
 }
 function dibujo3d(c, nivel, opts) {
   const h = hashTexto(c.id || c.nombre);
