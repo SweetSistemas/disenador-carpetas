@@ -792,6 +792,67 @@
   .obj > .teams.con-aviso { box-shadow: inset 0 0 0 1.5px #d99a1e, 0 1px 2px rgba(0,0,0,.12); }
 
 
+
+  /* ===== Entrada: el archivador saca la carpeta ===== */
+  .escenario-entrar { position: relative; max-width: 470px; margin: 36px auto 40px; padding-top: 18px; perspective: 1600px; }
+  .arch-cuerpo, .arch-cajon { position: absolute; left: 50%; pointer-events: none; display: none; }
+  .escenario-entrar.intro .arch-cuerpo, .escenario-entrar.intro .arch-cajon { display: block; }
+  .arch-cuerpo { top: 40px; width: 216px; height: 312px; margin-left: -108px; z-index: 1; border-radius: 10px 10px 4px 4px; padding: 12px 12px 0;
+    background: linear-gradient(90deg, #8f9aa5, #b9c3cc 30%, #a9b3bc 70%, #7f8a95); box-shadow: 0 14px 0 -6px #5d6873, 0 24px 30px rgba(0,0,0,.25);
+    animation: archivoSeVa 1.9s ease-in-out both; }
+  .arch-cuerpo .hueco { display: block; height: 88px; border-radius: 4px; background: linear-gradient(#2b3238, #474f57); box-shadow: inset 0 6px 10px rgba(0,0,0,.6); }
+  .arch-cuerpo .cajon-fijo { display: grid; place-items: center; height: 88px; margin-top: 8px; border-radius: 4px; background: linear-gradient(#dfe5ea, #c3ccd4); box-shadow: inset 0 1px 0 #fff, 0 2px 0 #7d8893; }
+  .arch-cuerpo .cajon-fijo i { width: 70px; height: 12px; border-radius: 6px; background: linear-gradient(#9aa5b0, #5d6873); }
+  .arch-cajon { top: 52px; width: 192px; height: 88px; margin-left: -96px; z-index: 3; border-radius: 4px; display: none;
+    background: linear-gradient(#e8edf1, #c7d0d8); box-shadow: inset 0 1px 0 #fff, 0 3px 0 #7d8893, 0 10px 18px rgba(0,0,0,.25);
+    animation: cajonAbre 1.9s cubic-bezier(.4,.1,.3,1) both; }
+  .escenario-entrar.intro .arch-cajon { display: grid; place-items: center; align-content: center; gap: 10px; }
+  .arch-cajon .tarjetero { font: 700 12px/1 ui-monospace, monospace; letter-spacing: .08em; background: #fffdf3; color: #4a3b1c; border: 2px solid #8b96a1; padding: 4px 10px; border-radius: 2px; }
+  .arch-cajon .tirador { width: 74px; height: 12px; border-radius: 6px; background: linear-gradient(#9aa5b0, #5d6873); }
+  @keyframes cajonAbre { 0%, 8% { transform: none; } 28%, 62% { transform: translateY(18px) scale(1.07); } 78% { transform: translateY(18px) scale(1.07); opacity: 1; } 100% { transform: translateY(40px) scale(1.07); opacity: 0; } }
+  @keyframes archivoSeVa { 0%, 62% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(22px) scale(.96); } }
+
+  .carpeta-login { position: relative; z-index: 2; transform-origin: top center; transform-style: preserve-3d; }
+  .escenario-entrar.intro .carpeta-login { animation: salirDelCajon 1.9s cubic-bezier(.35,.1,.25,1) both; }
+  @keyframes salirDelCajon {
+    0%, 30% { opacity: 0; z-index: 2; transform: translateY(78px) scale(.4); clip-path: inset(0 0 calc(100% - 200px) 0); }
+    34% { opacity: 1; z-index: 2; transform: translateY(78px) scale(.4); clip-path: inset(0 0 calc(100% - 200px) 0); }
+    58% { opacity: 1; z-index: 2; transform: translateY(-74px) scale(.44) rotate(-3deg); clip-path: inset(0 0 calc(100% - 520px) 0); }
+    60% { z-index: 4; clip-path: inset(0 0 0 0); }
+    100% { opacity: 1; z-index: 4; transform: none; clip-path: inset(0 0 0 0); }
+  }
+  .carpeta-login.cambia { animation: cambiaCarpeta .45s cubic-bezier(.3,1.3,.5,1); }
+  @keyframes cambiaCarpeta { from { transform: translateY(26px) rotate(1.5deg); opacity: .4; } }
+  .carpeta-login.sacude { animation: sacudeCarpeta .45s; }
+  @keyframes sacudeCarpeta { 15% { transform: translateX(-10px) rotate(-1.5deg); } 35% { transform: translateX(9px) rotate(1.2deg); } 55% { transform: translateX(-6px); } 75% { transform: translateX(4px); } }
+
+  .carpeta-login .pestana { position: relative; display: inline-block; margin-left: 22px; padding: 9px 22px 6px; border-radius: 12px 12px 0 0;
+    background: linear-gradient(#f6dc94, #efce78); border: 1px solid #c9a24a; border-bottom: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.6); }
+  .carpeta-login .pestana h1 { margin: 0; font-size: 24px; color: #4a3b1c; }
+  .carpeta-login .interior { position: absolute; left: 0; right: 0; bottom: 0; top: 44px; border-radius: 4px 16px 16px 16px;
+    background: linear-gradient(#e2bd62, #d9b256); border: 1px solid #b38d3c; display: grid; place-items: center; padding: 22px; }
+  .hoja-hola { width: 100%; height: 100%; display: grid; place-content: center; text-align: center; gap: 4px; border-radius: 6px; background: #fffdf6; color: #1b2b2f;
+    box-shadow: 0 2px 0 #c9a24a, 3px 6px 0 -2px #f4efe2; transform: rotate(-1deg); }
+  .hoja-hola .hola { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.02em; }
+  .hoja-hola .meta { color: #56666b; }
+  .carpeta-login .tapa { position: relative; transform-origin: left center; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.5,.05,.3,1); }
+  .carpeta-login .frente { backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 4px 16px 16px 16px; padding: 18px;
+    background: linear-gradient(170deg, #f6dc94, #efce78 60%, #e8c46a); border: 1px solid #c9a24a; box-shadow: 0 6px 0 #c49a42, 0 22px 50px rgba(60, 40, 0, .22); }
+  .carpeta-login .dorso { position: absolute; inset: 0; transform: rotateY(180deg); backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    border-radius: 16px 4px 16px 16px; background: linear-gradient(190deg, #efd38a, #e4c26c); border: 1px solid #c9a24a; }
+  .etiqueta-login.caja { margin: 0; max-width: none; border-radius: 10px; padding: 18px 22px 20px; background: #fffdf6; color: #1b2b2f; border: 1px solid #e3d6b3;
+    box-shadow: inset 0 0 0 4px #fffdf6, inset 0 0 0 5px #efe3c2; }
+  .etiqueta-login .meta, .etiqueta-login .ayuda { color: #5d6863; }
+  .etiqueta-login label { color: #3d3420; }
+  .carpeta-login.abriendo .tapa { transform: rotateY(-172deg); }
+  .carpeta-login.abriendo .pestana { transition: opacity .3s .2s; opacity: 0; }
+  .carpeta-login.entrando .interior { transition: transform .55s cubic-bezier(.5,0,.6,1), opacity .5s .1s; transform: scale(1.12); opacity: 0; }
+  .carpeta-login.abriendo .frente { visibility: hidden; transition: visibility 0s .38s; }
+  .carpeta-login.entrando .dorso { transition: opacity .3s; opacity: 0; }
+  :root[data-tema="oscuro"] .etiqueta-login input, :root[data-tema="oscuro"] .etiqueta-login select { background: #fff; color: #1b2b2f; border-color: #cfc3a2; }
+  :root[data-tema="oscuro"] .etiqueta-login button:not(.principal) { background: linear-gradient(#ffffff, #f4f1e8); color: #1b2b2f; border-color: #cfc3a2; --canto-btn: #cfc3a2; }
+  @media (max-width: 520px) { .escenario-entrar { margin-top: 20px; } .carpeta-login .frente { padding: 12px; } .etiqueta-login.caja { padding: 14px 14px 16px; } }
+  @media (prefers-reduced-motion: reduce) { .carpeta-login, .carpeta-login *, .arch-cuerpo, .arch-cajon { animation: none !important; transition: none !important; } }
   /* ===== Ayuda y recorridos ===== */
   .btn-ayuda { --alto: 2px; padding: 5px 11px; font-size: 14px; border-radius: 10px; }
   .rec-capa { position: fixed; inset: 0; z-index: 2000; }
@@ -1092,46 +1153,89 @@ function selectEstablecimiento(valor = "") {
 }
 
 // ----- Pantalla de acceso: elegir usuario + PIN, o crear usuario -----
-async function vistaEntrar(modo = "entrar") {
-  const caja = el("div", { class: "caja" });
-  app.replaceChildren(caja);
+// Escena de entrada: un archivador abre su cajón y saca la carpeta que es el formulario.
+// Al entrar, la carpeta se abre y pasa a la web.
+function escenaEntrar(intro) {
+  const reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const pestana = el("div", { class: "pestana" });
+  const frente = el("div", { class: "caja etiqueta-login" });
+  const hola = el("p", { class: "hola" });
+  const carpeta = el("div", { class: "carpeta-login" },
+    pestana,
+    el("div", { class: "interior", "aria-hidden": "true" },
+      el("div", { class: "hoja-hola" }, hola, el("p", { class: "meta", text: "Abriendo tus carpetas…" }))),
+    el("div", { class: "tapa" }, el("div", { class: "frente" }, frente), el("div", { class: "dorso" })));
+  const escenario = el("div", { class: "escenario-entrar " + (intro && !reducido ? "intro" : "ya") },
+    el("div", { class: "arch-cuerpo", "aria-hidden": "true" },
+      el("span", { class: "hueco" }), el("span", { class: "cajon-fijo" }, el("i")), el("span", { class: "cajon-fijo" }, el("i"))),
+    carpeta,
+    el("div", { class: "arch-cajon", "aria-hidden": "true" }, el("span", { class: "tarjetero", text: "Personal" }), el("i", { class: "tirador" })));
+  const terminarIntro = () => { if (escenario.classList.contains("intro")) escenario.classList.replace("intro", "ya"); };
+  carpeta.addEventListener("animationend", (ev) => { if (ev.animationName === "salirDelCajon") terminarIntro(); });
+  escenario.addEventListener("pointerdown", terminarIntro);
+  return {
+    escenario, pestana, frente,
+    sacudir() { carpeta.classList.remove("sacude"); void carpeta.offsetWidth; carpeta.classList.add("sacude"); },
+    abrir(nombre) {
+      hola.textContent = "¡Hola, " + nombre.split(" ")[0] + "! 👋";
+      if (reducido) return Promise.resolve();
+      terminarIntro();
+      return new Promise((listo) => {
+        let hecho = false;
+        const fin = () => { if (!hecho) { hecho = true; listo(); } };
+        carpeta.classList.add("abriendo");
+        setTimeout(() => carpeta.classList.add("entrando"), 800);
+        setTimeout(fin, 1350);
+        escenario.addEventListener("pointerdown", fin);
+      });
+    },
+  };
+}
+
+async function vistaEntrar(modo = "entrar", intro = true) {
+  const esc = escenaEntrar(intro);
+  const caja = esc.frente;
+  app.replaceChildren(esc.escenario);
+  if (!intro) esc.escenario.querySelector(".carpeta-login").classList.add("cambia");
 
   if (modo === "crear") {
     const nombre = el("input", { type: "text", maxlength: "60", required: true, placeholder: "Nombre y apellido" });
     const puesto = el("input", { type: "text", maxlength: "60", required: true, placeholder: "Ej.: Recepción, Mantenimiento, Dirección…" });
     const est = selectEstablecimiento();
     const pin1 = campoPin(), pin2 = campoPin("Repite el PIN");
+    esc.pestana.append(el("h1", { text: "Crear usuario" }));
     caja.append(
-      el("h1", { text: "Crear usuario" }),
       el("p", { class: "meta", text: "Así sabremos quién propone qué. Elige un PIN de 4 cifras que recuerdes: lo necesitarás para entrar." }),
       el("form", { onsubmit: async (ev) => {
         ev.preventDefault();
-        if (!/^[0-9]{4}$/.test(pin1.value)) { aviso("El PIN debe tener 4 cifras", true); return; }
-        if (pin1.value !== pin2.value) { aviso("Los dos PIN no coinciden", true); return; }
-        const btn = ev.submitter; btn.disabled = true;
+        if (!/^[0-9]{4}$/.test(pin1.value)) { aviso("El PIN debe tener 4 cifras", true); esc.sacudir(); return; }
+        if (pin1.value !== pin2.value) { aviso("Los dos PIN no coinciden", true); esc.sacudir(); return; }
+        const btn = ev.submitter || ev.currentTarget.querySelector("button.principal"); btn.disabled = true;
         try {
           guardarSesion(await api("rpc/crear_usuario", { method: "POST", body: JSON.stringify({
             p_nombre: nombre.value, p_puesto: puesto.value, p_establecimiento: est.value, p_pin: pin1.value }) }));
-          aviso("¡Bienvenido/a, " + perfil.nombre + "!");
-          location.hash = "#/"; enrutar();
-        } catch (e) { fallo(e); btn.disabled = false; }
+        } catch (e) { fallo(e); esc.sacudir(); btn.disabled = false; return; }
+        await esc.abrir(perfil.nombre);
+        aviso("¡Bienvenido/a, " + perfil.nombre + "!");
+        location.hash = "#/"; enrutar();
       } },
         el("label", { text: "Nombre" }), nombre,
         el("label", { text: "Puesto" }), puesto,
         el("label", { text: "Establecimiento" }), est,
         el("label", { text: "PIN" }), pin1, el("div", { style: "height:8px" }), pin2,
         el("div", { class: "botones" },
-          el("button", { type: "button", onclick: () => vistaEntrar("entrar") }, "Ya tengo usuario"),
+          el("button", { type: "button", onclick: () => vistaEntrar("entrar", false) }, "Ya tengo usuario"),
           el("button", { class: "principal", type: "submit" }, "Crear y entrar"))));
     return;
   }
 
+  esc.pestana.append(el("h1", { text: "Entrar" }));
   caja.append(el("p", { class: "cargando", text: "Cargando usuarios…" }));
   let usuarios;
   try { usuarios = await leer("usuarios?select=id,nombre,puesto,establecimiento&order=nombre"); }
   catch (e) { fallo(e); return; }
 
-  const sel = el("select", { required: true },
+  const sel = el("select", { required: true, "aria-label": "Usuario" },
     el("option", { value: "", text: "Busca tu nombre…" }),
     ESTABLECIMIENTOS.map((est) => {
       const deEste = usuarios.filter((u) => u.establecimiento === est);
@@ -1142,28 +1246,28 @@ async function vistaEntrar(modo = "entrar") {
   const pin = campoPin();
 
   caja.replaceChildren(
-    el("h1", { text: "Entrar" }),
     el("p", { class: "meta", text: "Elige tu nombre y escribe tu PIN." }),
     el("form", { onsubmit: async (ev) => {
       ev.preventDefault();
-      const btn = ev.submitter; btn.disabled = true;
-      try {
-        const r = await api("rpc/entrar", { method: "POST", body: JSON.stringify({ p_usuario_id: sel.value, p_pin: pin.value }) });
-        btn.disabled = false;
-        if (r.error) { aviso(r.error, true); pin.value = ""; pin.focus(); return; }
-        guardarSesion(r);
-        localStorage.setItem("dc_ultimo_usuario", perfil.id);
-        aviso(r.pin_nuevo ? "Has elegido tu PIN. ¡Recuérdalo para la próxima vez!" : "¡Hola, " + perfil.nombre + "!");
-        location.hash = location.hash || "#/"; enrutar();
-      } catch (e) { fallo(e); btn.disabled = false; }
+      const btn = ev.submitter || ev.currentTarget.querySelector("button.principal"); btn.disabled = true;
+      let r;
+      try { r = await api("rpc/entrar", { method: "POST", body: JSON.stringify({ p_usuario_id: sel.value, p_pin: pin.value }) }); }
+      catch (e) { fallo(e); esc.sacudir(); btn.disabled = false; return; }
+      btn.disabled = false;
+      if (r.error) { aviso(r.error, true); esc.sacudir(); pin.value = ""; pin.focus(); return; }
+      guardarSesion(r);
+      localStorage.setItem("dc_ultimo_usuario", perfil.id);
+      await esc.abrir(perfil.nombre);
+      if (r.pin_nuevo) aviso("Has elegido tu PIN. ¡Recuérdalo para la próxima vez!");
+      location.hash = location.hash || "#/"; enrutar();
     } },
       el("label", { text: "Usuario" }), sel,
       el("label", { text: "PIN" }), pin,
       el("div", { class: "botones" },
-        el("button", { type: "button", onclick: () => vistaEntrar("crear") }, "Soy nuevo: crear usuario"),
+        el("button", { type: "button", onclick: () => vistaEntrar("crear", false) }, "Soy nuevo: crear usuario"),
         el("button", { class: "principal", type: "submit" }, "Entrar"))),
     el("p", { class: "ayuda", text: "¿Has olvidado tu PIN? Pide al administrador que te lo restablezca; la próxima vez que entres, el PIN que escribas será el nuevo." }));
-  (sel.value ? pin : sel).focus();
+  (sel.value ? pin : sel).focus({ preventScroll: true });
 }
 
 // ----- Mi perfil y cambio de PIN -----
