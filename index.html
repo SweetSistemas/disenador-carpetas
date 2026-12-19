@@ -2633,17 +2633,22 @@ function nombreSeguro(n) {
 }
 // Rutas de todas las carpetas (con nombres seguros y sin repetir entre hermanas)
 function rutasCarpetas(lista, base = "", prof = 0, out = [], arriba = []) {
-  const usados = new Map();
-  for (const c of lista) {
-    let n = nombreSeguro(c.nombre);
-    const k = n.toLowerCase(), veces = (usados.get(k) || 0) + 1;
-    usados.set(k, veces);
-    if (veces > 1) n += ` (${veces})`;
+  // Se reservan antes los nombres originales para que un sufijo nunca choque con una hermana que ya se llama así
+  const seguros = lista.map((c) => nombreSeguro(c.nombre));
+  const reservados = new Set(seguros.map((n) => n.toLowerCase())), asignados = new Set();
+  lista.forEach((c, i) => {
+    let n = seguros[i];
+    if (asignados.has(n.toLowerCase())) {
+      let s = 2;
+      while (reservados.has(`${n} (${s})`.toLowerCase()) || asignados.has(`${n} (${s})`.toLowerCase())) s++;
+      n += ` (${s})`;
+    }
+    asignados.add(n.toLowerCase());
     const ruta = base ? base + "/" + n : n;
     const nombres = [...arriba, c.nombre];
     out.push({ c, ruta, prof, nombres });
     rutasCarpetas(c.hijos, ruta, prof + 1, out, nombres);
-  }
+  });
   return out;
 }
 // ZIP sin comprimir que solo contiene carpetas vacías (formato ZIP estándar, nombres en UTF-8)
