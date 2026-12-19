@@ -715,6 +715,17 @@
   .obj.resaltado > :first-child { animation: resaltar 0.8s ease-in-out 3; }
   @keyframes resaltar { 50% { transform: translateY(-8px) scale(1.06); filter: drop-shadow(0 0 10px rgba(34, 103, 90, .8)); } }
   @media (prefers-reduced-motion: reduce) { .obj.resaltado > :first-child { animation: none; outline: 3px solid var(--acento); outline-offset: 4px; } }
+
+  /* Interruptores Árbol / Mundo */
+  .interruptores { display: inline-flex; gap: 6px; }
+  .interruptor { display: inline-flex; align-items: center; gap: 7px; }
+  .interruptor .luz { width: 26px; height: 15px; border-radius: 99px; background: #cfd8d4; position: relative; box-shadow: inset 0 1px 2px rgba(27,43,47,.2); transition: background .2s; }
+  .interruptor .luz::after { content: ""; position: absolute; top: 2px; left: 2px; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: transform .2s; }
+  .interruptor.activo .luz { background: var(--acento); }
+  .interruptor.activo .luz::after { transform: translateX(11px); }
+  .interruptor:not(.activo) { color: var(--suave); }
+  .interruptor.no { animation: noPuede .35s; }
+  @keyframes noPuede { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 </style>
 </head>
 <body>
@@ -1391,15 +1402,24 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
 let modoVista = localStorage.getItem("dc_vista2") || "ambos";
 
 function selectorVista(alCambiar, conAmbos) {
-  // Donde no caben los dos (comparar), «los dos» se ve como árbol
+  // Dos interruptores: Árbol y Mundo se encienden y apagan por separado (siempre queda uno).
+  // Donde no caben los dos a la vez (comparar), encender uno apaga el otro.
   const actual = !conAmbos && modoVista === "ambos" ? "arbol" : modoVista;
-  const boton = (modo, texto, titulo) => el("button", {
-    type: "button", class: actual === modo ? "activo" : null, title: titulo || null,
-    onclick: () => { modoVista = modo; localStorage.setItem("dc_vista2", modo); alCambiar(); },
-  }, texto);
-  return el("span", { class: "selector-vista" },
-    conAmbos ? boton("ambos", "🌳🏙️ Los dos", "Árbol y mundo uno al lado del otro") : null,
-    boton("arbol", "🌳 Árbol"), boton("ciudad", "🏙️ Mundo"));
+  const veArbol = actual !== "ciudad", veMundo = actual !== "arbol";
+  const poner = (modo) => { modoVista = modo; localStorage.setItem("dc_vista2", modo); alCambiar(); };
+  const interruptor = (texto, encendido, otro, soloEste, ambos, quitar) => el("button", {
+    type: "button", class: "interruptor" + (encendido ? " activo" : ""), "aria-pressed": String(encendido),
+    title: encendido ? (otro ? `Ocultar ${texto.split(" ")[1].toLowerCase()}` : "Tiene que quedar al menos una vista") : `Mostrar ${texto.split(" ")[1].toLowerCase()}`,
+    onclick: (ev) => {
+      if (!conAmbos) return poner(soloEste);
+      if (!encendido) return poner(ambos);
+      if (otro) return poner(quitar);
+      ev.currentTarget.classList.remove("no"); void ev.currentTarget.offsetWidth; ev.currentTarget.classList.add("no");
+    },
+  }, el("span", { class: "luz", "aria-hidden": "true" }), texto);
+  return el("span", { class: "interruptores", role: "group", "aria-label": "Qué ver" },
+    interruptor("🌳 Árbol", veArbol, veMundo, "arbol", "ambos", "ciudad"),
+    interruptor("🏙️ Mundo", veMundo, veArbol, "ciudad", "ambos", "arbol"));
 }
 // Ids de las carpetas que hay que abrir para llegar a «id» (sin incluirla)
 function antepasados(lista, id, camino = []) {
