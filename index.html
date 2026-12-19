@@ -673,6 +673,38 @@
     main.entra, dialog[open], #aviso { animation: none; }
     button:active:not(:disabled) { translate: none; }
   }
+
+  /* ===== Dibujos 3D (Kenney, CC0) ===== */
+  .d3 { position: relative; display: flex; align-items: flex-end; justify-content: center; }
+  .d3 .spr { display: block; height: auto; max-width: none; user-select: none; -webkit-user-drag: none; }
+  .dibujos-3d .obj > .d3 { filter: none; }
+  .dibujos-3d .obj.cuidado > .d3 { filter: drop-shadow(0 0 8px rgba(255, 214, 90, .95)); }
+  .dibujos-3d .obj.desordenado > .d3 { filter: saturate(.4) brightness(.9); }
+  .d3-carpeta .spr { height: 62px; }
+  .d3-estanteria .spr { height: 150px; }
+  .d3-archivador .spr { height: 128px; }
+  .d3-oficina .spr { width: 230px; }
+  .d3-planta .spr { width: 250px; }
+  .d3-edificio.g-pocas .spr { height: 150px; } .d3-edificio.g-medio .spr { height: 186px; }
+  .d3-edificio.g-muchas .spr { height: 220px; } .d3-edificio.g-altas .spr { height: 256px; }
+  .d3-edificio .bandera { position: absolute; top: -24px; left: 38%; z-index: 2; }
+  .d3-edificio .letrero-reac { position: absolute; left: 50%; bottom: 6px; transform: translateX(-62%); z-index: 2; }
+  .d3-cuenta { position: absolute; top: -4px; left: -6px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: var(--tinta); color: #fff;
+    font-size: 11px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  .dibujos-3d .obj-edificio .rotulo { display: inline-block; }
+  .dibujos-3d .obj-edificio .rotulo-icono { display: inline; }
+  .dibujos-3d .obj.abrible:hover > .d3 .spr, .dibujos-3d .obj.abrible:focus-visible > .d3 .spr { filter: brightness(1.06); }
+  .persona3d .anda { position: relative; display: inline-block; }
+  .persona3d .spr { display: block; height: 46px; width: auto; }
+  .persona3d .spr + .spr { position: absolute; inset: 0; opacity: 0; }
+  .persona3d .anda .spr:first-child { animation: paso3d .5s steps(1) infinite; }
+  .persona3d .anda .spr + .spr { animation-name: paso3dB; }
+  @keyframes paso3d { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes paso3dB { 0% { opacity: 0; } 50% { opacity: 1; } }
+  .piso .persona3d .spr { height: 34px; }
+  .vida .spr, .planta-deco .spr { display: block; height: 52px; width: auto; }
+  .dibujos-3d .vida.lampara, .dibujos-3d .vida.dispensador, .dibujos-3d .escena .cuadro, .dibujos-3d .piso::before { display: none; }
+  @media (prefers-reduced-motion: reduce) { .persona3d .anda .spr { animation: none !important; } .persona3d .spr + .spr { opacity: 0 !important; } }
 </style>
 </head>
 <body>
@@ -1453,6 +1485,42 @@ function insigniaReacciones(c, opts) {
   return el("span", { class: "insignia-reac" }, r.bien ? `👍${r.bien} ` : "", r.duda ? `❓${r.duda} ` : "", r.sobra ? `✂️${r.sobra}` : "");
 }
 
+// ===== Dibujos 3D (packs CC0 de Kenney, renderizados con la misma luz) =====
+// Muestra: ?dibujos=3d los activa y ?dibujos=clasicos vuelve a los de siempre (se recuerda en este navegador)
+const DIBUJOS_3D = (() => {
+  try { const q = new URLSearchParams(location.search).get("dibujos"); if (q) localStorage.setItem("dibujos", q); return localStorage.getItem("dibujos") === "3d"; }
+  catch { return false; }
+})();
+document.documentElement.classList.toggle("dibujos-3d", DIBUJOS_3D);
+const EDIFICIOS_3D = {
+  pocas: ["edificio-c", "edificio-d", "edificio-e", "edificio-a", "edificio-b"],
+  medio: ["edificio-f", "edificio-g", "edificio-h", "edificio-i", "edificio-j", "edificio-k", "edificio-l"],
+  muchas: ["edificio-m", "rascacielos-a"],
+  altas: ["rascacielos-b", "rascacielos-c", "rascacielos-d", "rascacielos-e"],
+};
+const PERSONAS_3D = ["female-a", "male-b", "female-c", "worker", "male-a", "female-b", "male-d", "female-d", "male-c"];
+let personaSiguiente = 0;
+function hashTexto(t) { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
+function sprite(nombre) { return el("img", { src: "img/mundo/" + nombre + ".webp", class: "spr", alt: "", draggable: "false", decoding: "async" }); }
+function persona3d() {
+  const n = PERSONAS_3D[personaSiguiente++ % PERSONAS_3D.length];
+  return el("span", { class: "anda" }, sprite(`persona-${n}-0`), sprite(`persona-${n}-1`));
+}
+function dibujo3d(c, nivel, opts) {
+  const h = hashTexto(c.id || c.nombre);
+  if (nivel === 5) {
+    const n = c.hijos.length, g = n <= 2 ? "pocas" : n <= 4 ? "medio" : n <= 7 ? "muchas" : "altas";
+    const r = sumaReacciones(c, opts.reacciones, true);
+    return el("div", { class: `d3 d3-edificio g-${g}` },
+      opts.bandera ? el("span", { class: "bandera", title: "La carpeta con más 👍", text: "🚩" }) : null,
+      sprite(EDIFICIOS_3D[g][h % EDIFICIOS_3D[g].length]),
+      r.bien + r.duda + r.sobra ? el("div", { class: "letrero-reac" }, r.bien ? `👍${r.bien} ` : "", r.duda ? `❓${r.duda} ` : "", r.sobra ? `✂️${r.sobra}` : "") : null);
+  }
+  const nombre = ["carpeta-" + (h % 7), "estanteria-" + (h % 3), "archivador-" + (h % 2), "oficina-0", "planta-0"][nivel];
+  return el("div", { class: `d3 d3-${NIVELES[nivel].clave}` }, sprite(nombre),
+    nivel > 0 && c.hijos.length ? el("span", { class: "d3-cuenta", title: `${c.hijos.length} dentro`, text: String(c.hijos.length) }) : null);
+}
+
 // Dibuja una carpeta como el objeto que le toca. opts: { tono, reacciones, usuarios, alReaccionar, marcas, alAbrir, crecidos }
 function objeto(c, opts) {
   const nivel = Math.min(nivelDe(c), opts.tope ?? 5);
@@ -1465,7 +1533,9 @@ function objeto(c, opts) {
     title: `${N.emoji} ${N.nombre}: ${c.nombre}` + (c.hijos.length ? ` · ${contarCarpetas(c.hijos)} carpetas dentro · clic para entrar` : "") + (c.descripcion ? "\n" + c.descripcion : ""),
   });
   let dibujo;
-  if (nivel === 5) {
+  if (DIBUJOS_3D) {
+    dibujo = dibujo3d(c, nivel, opts);
+  } else if (nivel === 5) {
     dibujo = edificio(c, { ...opts, alAbrir: null });
   } else if (nivel === 4) {
     dibujo = el("div", { class: "d-planta" }, c.hijos.slice(0, 9).map((h, i) => el("span", { class: "puerta-of", title: h.nombre, style: `--i:${i}` }, el("small", { text: String(i + 1) }))));
@@ -1532,6 +1602,8 @@ function objeto(c, opts) {
 }
 
 function vida(clase, emoji, estilo) {
+  if (DIBUJOS_3D && /peaton/.test(clase)) return el("span", { class: "vida persona3d " + clase, style: estilo || null, "aria-hidden": "true" }, persona3d());
+  if (DIBUJOS_3D && emoji === "🪴") return el("span", { class: "vida " + clase, style: estilo || null, "aria-hidden": "true" }, sprite("maceta"));
   return el("span", { class: "vida " + clase, style: estilo || null, "aria-hidden": "true" }, el("span", { text: emoji }));
 }
 
@@ -1558,7 +1630,7 @@ function escena(lista, opts) {
   return el("div", { class: `escena esc-${E.clave}` + (opts.animacion ? " " + opts.animacion : "") },
     max === 5 ? [el("span", { class: "nube n1", text: "☁️" }), el("span", { class: "nube n2", text: "☁️" }), el("span", { class: "sol", text: "☀️" })] : null,
     max === 2 ? el("span", { class: "cuadro", text: "🖼️" }) : null,
-    max === 2 || max === 1 ? el("span", { class: "planta-deco", text: "🪴" }) : null,
+    max === 2 || max === 1 ? (DIBUJOS_3D ? el("span", { class: "planta-deco" }, sprite("maceta")) : el("span", { class: "planta-deco", text: "🪴" })) : null,
     max === 0 ? [el("span", { class: "taza", text: "☕" }), vida("clip", "📎"), vida("lapiz", "✏️")] : null,
     max === 5 ? [vida("peaton", "🚶"), vida("peaton al-reves", "🚶‍♀️", "animation-delay:-12s"), vida("peaton", "🧑‍💼", "animation-delay:-19s"), vida("coche", "🚗")] : null,
     max === 3 ? [vida("peaton", "🧑‍💼", "animation-delay:-6s"), vida("maceta", "🪴"), vida("dispensador", "🚰"), vida("lampara", "💡", "left:30%"), vida("lampara", "💡", "left:70%")] : null,
