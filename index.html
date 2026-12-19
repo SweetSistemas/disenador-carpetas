@@ -1030,6 +1030,12 @@ const ESTABLECIMIENTOS = ["Sweet Rooms", "Sweet Hoteles Valencia", "Sweet Hotele
 
 // ===== Utilidades =====
 const $ = (sel) => document.querySelector(sel);
+// Al añadir hijos a un elemento, se ignoran los huecos (null, undefined, false) y se aplanan las listas,
+// para que nunca se vea «null» escrito en la pantalla.
+for (const m of ["append", "prepend", "replaceChildren", "before", "after", "replaceWith"]) {
+  const original = Element.prototype[m];
+  Element.prototype[m] = function (...hijos) { return original.apply(this, hijos.flat(Infinity).filter((h) => h != null && h !== false)); };
+}
 const app = $("#app");
 
 function el(tag, attrs = {}, ...hijos) {
