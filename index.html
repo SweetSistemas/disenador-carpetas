@@ -401,6 +401,8 @@
   .obj .herramientas { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); z-index: 5; display: flex; gap: 2px; padding: 3px; background: #fff;
     border-radius: 99px; box-shadow: 0 2px 8px rgba(0,0,0,.22); opacity: 0; pointer-events: none; transition: opacity .15s; white-space: nowrap; }
   .obj:hover .herramientas, .obj:focus-within .herramientas { opacity: 1; pointer-events: auto; }
+  .obj:hover, .obj:focus-within { z-index: 20; }
+  .piso:hover, .piso:focus-within { z-index: 20; }
   .obj .herramientas::before { content: ""; position: absolute; left: 0; right: 0; top: -8px; height: 8px; }
   @media (hover: none) { .obj .herramientas { opacity: 1; pointer-events: auto; } }
   .herramientas button { width: 26px; height: 26px; padding: 0; border-radius: 50%; justify-content: center; border: none; background: #f2f0ec; font-size: 13px; }
