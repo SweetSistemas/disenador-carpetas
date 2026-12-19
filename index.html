@@ -349,7 +349,7 @@
   .peaton.al-reves > span { display: inline-block; transform: scaleX(-1); }
   .peaton > span { display: inline-block; animation: paso .5s ease-in-out infinite alternate; }
   .coche { bottom: 8px; font-size: 30px; animation: caminarVuelta 9s linear infinite; animation-delay: -3s; }
-  .coche > span { display: inline-block; transform: scaleX(-1); }
+  .coche > span { display: inline-block; } /* el emoji 🚗 ya mira a la izquierda, hacia donde va */
   @keyframes caminar { from { left: -40px; } to { left: calc(100% + 40px); } }
   @keyframes caminarVuelta { from { left: calc(100% + 40px); } to { left: -40px; } }
   @keyframes paso { from { transform: translateY(0); } to { transform: translateY(-3px); } }
@@ -464,6 +464,7 @@
   .piso::before { content: "💡"; position: absolute; top: 2px; left: 50%; font-size: 14px; opacity: .8; }
   .piso::after { content: ""; position: absolute; right: 14px; top: 22px; width: 42px; height: 54px; border: 4px solid #fff; border-radius: 3px;
     background: linear-gradient(#a9d6f2, #d9eefa); box-shadow: 0 0 0 1px #c9c2b4; }
+  .piso > .obj, .piso > .obj-nuevo { margin-left: auto; margin-right: auto; }
   .num-piso { flex: none; align-self: stretch; width: 38px; margin: -26px 0 -8px -14px; background: linear-gradient(90deg, #9aa1a8 0 48%, #7d848b 48% 52%, #9aa1a8 52%);
     color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; text-shadow: 0 1px 1px rgba(0,0,0,.4); }
   .esc-interior .rotulo-escena::after { content: " 🛗"; }
@@ -471,7 +472,11 @@
   .esc-barrio .objetos { flex-wrap: nowrap; width: max-content; min-width: 100%; gap: 38px; padding-top: 52px; }
   .esc-barrio .objetos > :first-child { margin-left: auto; } .esc-barrio .objetos > :last-child { margin-right: auto; }
   .esc-barrio { overflow-x: auto; }
-  .esc-barrio .suelo-escena { height: 44px; background: linear-gradient(#9aa0a6 0 8px, #5d636a 8px 100%); }
+  .esc-barrio .suelo-escena { height: 44px; background: linear-gradient(#9aa0a6 0 8px, #5d636a 8px 100%); z-index: 0; }
+  /* La calle va dentro de una «pista» tan ancha como los edificios: al desplazarse no se corta, y la gente y los coches la recorren entera */
+  .esc-barrio .pista { position: relative; overflow-x: clip; width: max-content; min-width: calc(100% + 48px); margin: 0 -24px; padding: 0 24px; box-sizing: border-box; }
+  .esc-barrio .pista > .objetos { min-width: 100%; }
+  .esc-barrio .coche { z-index: 1; bottom: 4px; }
   .esc-barrio .suelo-escena::after { content: ""; position: absolute; left: 0; right: 0; top: 24px; height: 3px; background: repeating-linear-gradient(90deg, #f3f3f3 0 26px, transparent 26px 50px); }
   .escena .sol { position: absolute; top: 10px; right: 26px; font-size: 34px; animation: girar 30s linear infinite; }
   .escena .nube { position: absolute; font-size: 34px; opacity: .9; animation: nube 60s linear infinite; top: 8px; left: -60px; }
@@ -937,7 +942,33 @@
   @media (prefers-reduced-motion: reduce) { .rec-foco, .rec-globo { transition: none; } .rec-foco::after, .rec-globo.entra, .rec-globo.sacude { animation: none; } }
   :root[data-tema="oscuro"] .aviso-practica { background: #2e2a14; border-color: #8a6d2c; }
   /* ===== Tema oscuro (claro / oscuro / el del sistema) ===== */
-  #btnAyuda { margin-left: auto; }
+  #campana { margin-left: auto; }
+  #campana + #btnAyuda { margin-left: 6px; }
+  /* ===== Avisos 🔔 ===== */
+  .btn-campana { --alto: 2px; position: relative; padding: 5px 10px; font-size: 15px; border-radius: 10px; }
+  .btn-campana .globo-num { position: absolute; top: -6px; right: -6px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 99px; background: #d64533; color: #fff;
+    font-size: 11px; font-weight: 800; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--papel); }
+  .btn-campana.sonando { animation: campanada .9s ease-in-out; transform-origin: 50% 0; }
+  @keyframes campanada { 15% { rotate: 14deg; } 30% { rotate: -12deg; } 45% { rotate: 8deg; } 60% { rotate: -5deg; } 75% { rotate: 2deg; } }
+  .panel-avisos { position: fixed; z-index: 60; width: min(400px, calc(100vw - 16px)); overflow: auto; padding: 6px;
+    background: var(--papel); color: var(--tinta); border: 1px solid var(--borde); border-radius: 14px; box-shadow: 0 12px 34px rgba(0,0,0,.24); animation: menuAparece .14s ease-out; }
+  .panel-avisos .cab-avisos { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px; border-bottom: 1px solid var(--borde); margin-bottom: 4px; }
+  .panel-avisos .cab-avisos strong { font-size: 16px; }
+  .panel-avisos .escritorio { margin-left: auto; font-size: 12px; color: var(--suave); display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+  .panel-avisos .escritorio input { width: auto; margin: 0; }
+  html:root .panel-avisos button.aviso-item { --alto: 0px; display: flex; gap: 10px; align-items: flex-start; width: 100%; text-align: left; padding: 8px; border: 0; border-radius: 10px;
+    background: none; box-shadow: none; color: inherit; font-weight: 400; font-size: 14px; line-height: 1.35; }
+  html:root .panel-avisos button.aviso-item:hover, html:root .panel-avisos button.aviso-item:focus-visible { background: var(--acento-claro); outline: none; }
+  html:root .panel-avisos button.aviso-item.nuevo { background: color-mix(in srgb, var(--laton) 14%, transparent); }
+  .aviso-item .aviso-ico { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--acento-claro); font-size: 16px; }
+  .aviso-item .aviso-txt { flex: 1; min-width: 0; }
+  .aviso-item .aviso-cita { display: block; color: var(--suave); font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .aviso-item .aviso-cuando { display: block; color: var(--suave); font-size: 12px; margin-top: 1px; }
+  .aviso-item.nuevo .aviso-cuando::before { content: "● "; color: #d64533; }
+  .panel-avisos .sin-avisos { padding: 14px 10px; color: var(--suave); margin: 0; }
+  .fila.destello-aviso { animation: destelloAviso 2.4s ease-out; }
+  @keyframes destelloAviso { 0%, 40% { background: color-mix(in srgb, var(--laton) 35%, transparent); } }
+  @media (prefers-reduced-motion: reduce) { .btn-campana.sonando, .fila.destello-aviso { animation: none; } }
   #btnAyuda + #tema { margin-left: 6px; }
   header #tema + .usuario { margin-left: 4px; }
   @media (max-width: 1250px) { header .sub { display: none; } }
@@ -1011,6 +1042,7 @@
   <a class="marca" href="#/">📁 Diseñador de Carpetas</a>
   <span class="sub">Propón y vota cómo organizamos nuestros archivos</span>
   <nav id="menu"></nav>
+  <span id="campana"></span>
   <button type="button" id="btnAyuda" class="btn-ayuda" title="Ayuda: guías, recorrido y ejemplo para practicar">❓ Ayuda</button>
   <span id="tema"></span>
   <span class="usuario" id="usuario"></span>
@@ -1152,6 +1184,7 @@ function guardarSesion(r) {
 }
 function cerrarSesionLocal() {
   token = null; perfil = null; editor = null; editorSucio = false;
+  if (typeof pararAvisos === "function") pararAvisos();
   localStorage.removeItem("dc_token");
   localStorage.removeItem("dc_editor");
 }
@@ -1196,6 +1229,7 @@ function pintarCabecera() {
     el("a", { href: "#/mis", class: h === "#/mis" ? "activo" : null }, "Mis propuestas"),
     el("a", { href: "#/perfil", class: h === "#/perfil" ? "activo" : null }, "Mi perfil"),
     perfil.es_admin ? el("a", { href: "#/usuarios", class: h === "#/usuarios" ? "activo" : null }, "Usuarios") : null].filter(Boolean));
+  iniciarAvisos();
   u.append(
     el("a", { href: "#/perfil", title: "Mi perfil y PIN", style: "color:inherit" }, el("strong", { text: perfil.nombre }), perfil.es_admin ? " (admin)" : ""),
     " · ",
@@ -2296,6 +2330,12 @@ const PERSONAS_3D = ["female-a", "male-b", "female-c", "worker", "male-a", "fema
 let personaSiguiente = 0;
 function hashTexto(t) { let h = 7; for (const ch of String(t)) h = (h * 31 + ch.charCodeAt(0)) | 0; return Math.abs(h); }
 function sprite(nombre) { return el("img", { src: "img/mundo/" + nombre + ".webp", class: "spr", alt: "", draggable: "false", decoding: "async" }); }
+// Parte de cada dibujo que es el objeto (el resto, a la derecha, es su sombra). Sirve para centrar el objeto y no el objeto + sombra.
+const PARTE_SOLIDA = { carpeta: .61, estanteria: .51, archivador: .57, oficina: .81, planta: .84,
+  "edificio-a": .64, "edificio-b": .68, "edificio-c": .74, "edificio-d": .72, "edificio-e": .87, "edificio-f": .59, "edificio-g": .62,
+  "edificio-h": .66, "edificio-i": .67, "edificio-j": .73, "edificio-k": .76, "edificio-l": .63, "edificio-m": .58,
+  "rascacielos-a": .55, "rascacielos-b": .44, "rascacielos-c": .48, "rascacielos-d": .39, "rascacielos-e": .45 };
+const centrarDibujo = (nombre) => { const f = PARTE_SOLIDA[nombre] ?? PARTE_SOLIDA[nombre.replace(/-\d+$/, "")] ?? 1; return `translate:${((1 - f) / 2 * 100).toFixed(1)}% 0`; };
 function persona3d() {
   const n = PERSONAS_3D[personaSiguiente++ % PERSONAS_3D.length];
   // Una tira con los dos pasos: se cambia de paso moviendo el fondo, sin que la figura llegue a desaparecer
@@ -2306,13 +2346,14 @@ function dibujo3d(c, nivel, opts) {
   if (nivel === 5) {
     const n = c.hijos.length, g = n <= 2 ? "pocas" : n <= 4 ? "medio" : n <= 7 ? "muchas" : "altas";
     const r = sumaReacciones(c, opts.reacciones, true);
-    return el("div", { class: `d3 d3-edificio g-${g}` },
+    const nombreEd = EDIFICIOS_3D[g][h % EDIFICIOS_3D[g].length];
+    return el("div", { class: `d3 d3-edificio g-${g}`, style: centrarDibujo(nombreEd) },
       opts.bandera ? el("span", { class: "bandera", title: "La que más gusta", text: "🚩" }) : null,
-      sprite(EDIFICIOS_3D[g][h % EDIFICIOS_3D[g].length]),
+      sprite(nombreEd),
       r.total ? el("div", { class: "letrero-reac", text: resumenEmojis(r) }) : null);
   }
   const nombre = ["carpeta-" + (h % 7), "estanteria-" + (h % 3), "archivador-" + (h % 2), "oficina-0", "planta-0"][nivel];
-  return el("div", { class: `d3 d3-${NIVELES[nivel].clave}` }, sprite(nombre),
+  return el("div", { class: `d3 d3-${NIVELES[nivel].clave}`, style: centrarDibujo(nombre) }, sprite(nombre),
     nivel > 0 && c.hijos.length ? el("span", { class: "d3-cuenta", title: `${c.hijos.length} dentro`, text: String(c.hijos.length) }) : null);
 }
 
@@ -2424,18 +2465,20 @@ function escena(lista, opts) {
   }
   const conDecoracion = [];
   objs.forEach((o, i) => { if (max === 5 && i > 0 && i % 2 === 0) conDecoracion.push(decoracion(i)); conDecoracion.push(o); });
+  const cuerpo = conDecoracion.length ? el("div", { class: "objetos" }, conDecoracion) : el("p", { class: "vacio", text: "Aquí no hay nada todavía." });
+  // En la calle, los edificios, el asfalto, la gente y los coches van juntos para que todo ocupe el ancho de la calle
+  const calleConVida = max === 5 ? [cuerpo, el("div", { class: "suelo-escena" }),
+    vida("peaton", "🚶"), vida("peaton al-reves", "🚶‍♀️", "animation-delay:-12s"), vida("peaton", "🧑‍💼", "animation-delay:-19s"), vida("coche", "🚗")] : null;
   return el("div", { class: `escena esc-${E.clave}` + (opts.animacion ? " " + opts.animacion : "") },
     max === 5 ? [el("span", { class: "nube n1", text: "☁️" }), el("span", { class: "nube n2", text: "☁️" }), el("span", { class: "sol", text: "☀️" })] : null,
     max === 2 ? el("span", { class: "cuadro", text: "🖼️" }) : null,
     max === 2 || max === 1 ? (DIBUJOS_3D ? el("span", { class: "planta-deco" }, sprite("maceta")) : el("span", { class: "planta-deco", text: "🪴" })) : null,
     max === 0 ? [el("span", { class: "taza", text: "☕" }), vida("clip", "📎"), vida("lapiz", "✏️")] : null,
-    max === 5 ? [vida("peaton", "🚶"), vida("peaton al-reves", "🚶‍♀️", "animation-delay:-12s"), vida("peaton", "🧑‍💼", "animation-delay:-19s"), vida("coche", "🚗")] : null,
     max === 3 ? [vida("peaton", "🧑‍💼", "animation-delay:-6s"), vida("maceta", "🪴"), vida("dispensador", "🚰"), vida("lampara", "💡", "left:30%"), vida("lampara", "💡", "left:70%")] : null,
     max === 2 ? [vida("peaton al-reves", "🧑‍💻", "animation-duration:40s"), vida("lampara", "💡")] : null,
     max === 1 ? vida("peaton", "🧑‍💼", "animation-duration:44s;animation-delay:-20s") : null,
     el("div", { class: "rotulo-escena", text: (opts.titulo ? opts.titulo + " · " : "") + E.nombre }),
-    conDecoracion.length ? el("div", { class: "objetos" }, conDecoracion) : el("p", { class: "vacio", text: "Aquí no hay nada todavía." }),
-    el("div", { class: "suelo-escena" }));
+    ...(max === 5 ? [el("div", { class: "pista" }, ...calleConVida)] : [cuerpo, el("div", { class: "suelo-escena" })]));
 }
 
 // Vista navegable: zoom al entrar en un objeto, migas para volver
@@ -2539,8 +2582,9 @@ function ciudadComparada(arbolA, arbolB, marcasA, marcasB, titA, titB) {
   const max = Math.max(0, ...arbolA.map(nivelDe), ...arbolB.map(nivelDe));
   const E = ESCENARIOS[max === 4 ? 3 : max];
   return el("div", { class: "comparada" },
-    el("div", { class: `escena esc-${E.clave} entra` }, el("div", { class: "rotulo-escena", text: titA }), filaA, el("div", { class: "suelo-escena" })),
-    el("div", { class: `escena esc-${E.clave} entra` }, el("div", { class: "rotulo-escena", text: titB }), filaB, el("div", { class: "suelo-escena" })));
+    ...[[titA, filaA], [titB, filaB]].map(([tit, fila]) => el("div", { class: `escena esc-${E.clave} entra` }, el("div", { class: "rotulo-escena", text: tit }),
+      // En la calle, el asfalto va junto a los edificios para que no se corte al desplazarse
+      E.clave === "barrio" ? el("div", { class: "pista" }, fila, el("div", { class: "suelo-escena" })) : [fila, el("div", { class: "suelo-escena" })])));
 }
 
 // ===== Vista: árbol de solo lectura =====
@@ -2574,6 +2618,81 @@ function arbolComoTexto(lista, prefijo = "") {
     const linea = prefijo + (ultimo ? "└── " : "├── ") + c.nombre + (c.descripcion ? "  (" + c.descripcion + ")" : "");
     return [linea, ...(c.hijos.length ? [arbolComoTexto(c.hijos, prefijo + (ultimo ? "    " : "│   "))] : [])].join("\n");
   }).join("\n");
+}
+
+// ===== Descargar la estructura =====
+// Nombre válido para una carpeta o archivo en Windows, Mac y Teams
+function nombreSeguro(n) {
+  let x = String(n || "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "-").replace(/\s+/g, " ").trim().replace(/[. ]+$/, "");
+  if (!x) x = "Carpeta";
+  if (/^(con|prn|aux|nul|com\d|lpt\d)$/i.test(x)) x += "_";
+  return x.slice(0, 120);
+}
+// Rutas de todas las carpetas (con nombres seguros y sin repetir entre hermanas)
+function rutasCarpetas(lista, base = "", prof = 0, out = [], arriba = []) {
+  const usados = new Map();
+  for (const c of lista) {
+    let n = nombreSeguro(c.nombre);
+    const k = n.toLowerCase(), veces = (usados.get(k) || 0) + 1;
+    usados.set(k, veces);
+    if (veces > 1) n += ` (${veces})`;
+    const ruta = base ? base + "/" + n : n;
+    const nombres = [...arriba, c.nombre];
+    out.push({ c, ruta, prof, nombres });
+    rutasCarpetas(c.hijos, ruta, prof + 1, out, nombres);
+  }
+  return out;
+}
+// ZIP sin comprimir que solo contiene carpetas vacías (formato ZIP estándar, nombres en UTF-8)
+function zipDeCarpetas(rutas) {
+  const enc = new TextEncoder(), partes = [], central = [];
+  const d = new Date(), hora = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+  const dia = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let offset = 0;
+  for (const r of rutas) {
+    const nombre = enc.encode(r + "/");
+    const loc = new DataView(new ArrayBuffer(30));
+    loc.setUint32(0, 0x04034b50, true); loc.setUint16(4, 20, true); loc.setUint16(6, 0x0800, true); loc.setUint16(8, 0, true);
+    loc.setUint16(10, hora, true); loc.setUint16(12, dia, true); loc.setUint16(26, nombre.length, true);
+    partes.push(loc.buffer, nombre);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+    cen.setUint16(12, hora, true); cen.setUint16(14, dia, true); cen.setUint16(28, nombre.length, true);
+    cen.setUint32(38, 0x10, true); cen.setUint32(42, offset, true);
+    central.push(cen.buffer, nombre);
+    offset += 30 + nombre.length;
+  }
+  const tamCentral = central.reduce((t, b) => t + b.byteLength, 0);
+  const fin = new DataView(new ArrayBuffer(22));
+  fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, rutas.length, true); fin.setUint16(10, rutas.length, true);
+  fin.setUint32(12, tamCentral, true); fin.setUint32(16, offset, true);
+  return new Blob([...partes, ...central, fin.buffer], { type: "application/zip" });
+}
+function bajarArchivo(nombre, blob) {
+  const a = el("a", { href: URL.createObjectURL(blob), download: nombre });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  aviso("Descargado: " + nombre);
+}
+function descargarEstructura(boton, titulo, arbol) {
+  const base = nombreSeguro(titulo || "Estructura de carpetas");
+  const csv = (v) => /[;"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  abrirMenuFila(boton, null, [
+    ["🗂️", "Carpetas listas para usar (.zip)", () => {
+      const rutas = rutasCarpetas(arbol).map((r) => base + "/" + r.ruta);
+      bajarArchivo(base + ".zip", zipDeCarpetas([base, ...rutas]));
+    }],
+    ["📊", "Lista para Excel (.csv)", () => {
+      const filas = [["Nivel", "En Teams", "Equipo", "Canal", "Carpeta", "Ruta completa", "Nota del autor"]];
+      for (const r of rutasCarpetas(arbol)) {
+        const T = teamsDe(r.prof);
+        filas.push([String(r.prof + 1), T.texto, r.nombres[0] || "", r.nombres[1] || "", r.c.nombre, r.nombres.join(" / "), r.c.descripcion || ""]);
+      }
+      // Punto y coma y BOM para que Excel en español lo abra con acentos y en columnas
+      bajarArchivo(base + ".csv", new Blob(["\ufeff" + filas.map((f) => f.map(csv).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
+    }],
+    ["📄", "Árbol en texto (.txt)", () => bajarArchivo(base + ".txt", new Blob([(titulo || "") + "\r\n\r\n" + arbolComoTexto(arbol).replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }))],
+  ]);
 }
 
 // ===== Vista: una propuesta =====
@@ -2686,13 +2805,29 @@ async function vistaPropuesta(id, silencioso) {
       selector,
       botonesArbol,
       botonGenerales,
-      el("button", { class: "derecha", onclick: async () => {
-        try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
-        catch { aviso("No se pudo copiar", true); }
-      } }, "Copiar como texto")),
+      el("span", { class: "derecha" },
+        el("button", { onclick: async () => {
+          try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
+          catch { aviso("No se pudo copiar", true); }
+        } }, "Copiar como texto"), " ",
+        el("button", { "aria-haspopup": "menu", onclick: (ev) => descargarEstructura(ev.currentTarget, p.titulo, arbol) }, "⬇ Descargar ▾"))),
     resumenReac,
     el("div", { style: "height:8px" }),
     panel);
+  // Si se llegó desde un aviso: abrir la conversación o señalar la carpeta
+  const av = avisoPendiente;
+  if (av && av.propuesta_id === p.id) {
+    avisoPendiente = null;
+    const nodo = av.carpeta_id ? (buscar(arbol, av.carpeta_id) || {}).nodo : null;
+    if (nodo) { (antepasados(arbol, nodo.id) || []).forEach((i) => cerradas.delete(i)); pintarArbol(); }
+    if (av.tipo === "comenta" || av.tipo === "responde" || av.tipo === "reacciona_comentario") {
+      if (!av.carpeta_id || nodo) abrirConversacion(nodo || null, conversacion);
+    } else if (nodo) {
+      const f = panel.querySelector(`.fila[data-id="${CSS.escape(nodo.id)}"]`);
+      if (f) { f.scrollIntoView({ behavior: "smooth", block: "center" }); f.classList.add("destello-aviso"); }
+    }
+    return;
+  }
   if (silencioso !== true) recorridoSiToca("propuesta");
 }
 
@@ -2840,21 +2975,26 @@ const ops = {
 let menuFilaAbierto = null;
 function cerrarMenuFila(devolverFoco = false) {
   if (!menuFilaAbierto) return;
-  const { menu, boton, fila, quitar } = menuFilaAbierto;
+  const { menu, boton, fila, quitar, alCerrar } = menuFilaAbierto;
   menuFilaAbierto = null;
   menu.remove(); quitar();
+  if (alCerrar) alCerrar();
   if (fila) fila.classList.remove("menu-abierto");
   boton.setAttribute("aria-expanded", "false");
   if (devolverFoco && boton.isConnected) boton.focus();
 }
 function abrirMenuFila(boton, fila, opciones) {
+  const limpias = opciones.filter(Boolean).filter((o, i, l) => o !== "—" || (i > 0 && l[i - 1] !== "—" && i < l.length - 1));
+  abrirFlotante(boton, fila, () => el("div", { class: "menu-fila", role: "menu" },
+    ...limpias.map((o) => o === "—" ? el("hr") : el("button", { type: "button", role: "menuitem", class: o[3] || "", title: o[1],
+      onclick: () => { cerrarMenuFila(); o[2](); } }, el("span", { class: "ico", text: o[0] }), o[1]))));
+}
+// Abre junto a «boton» el panel que devuelve crear() (un menú, los avisos…). Pulsar el mismo botón otra vez lo cierra.
+function abrirFlotante(boton, fila, crear, alCerrar) {
   const yaEra = menuFilaAbierto && menuFilaAbierto.boton === boton;
   cerrarMenuFila();
   if (yaEra) return;
-  const limpias = opciones.filter(Boolean).filter((o, i, l) => o !== "—" || (i > 0 && l[i - 1] !== "—" && i < l.length - 1));
-  const menu = el("div", { class: "menu-fila", role: "menu" },
-    ...limpias.map((o) => o === "—" ? el("hr") : el("button", { type: "button", role: "menuitem", class: o[3] || "", title: o[1],
-      onclick: () => { cerrarMenuFila(); o[2](); } }, el("span", { class: "ico", text: o[0] }), o[1])));
+  const menu = crear();
   document.body.append(menu);
   // Colocar: debajo del botón alineado a su derecha; si no cabe debajo y arriba hay más sitio, encima
   const r = boton.getBoundingClientRect(), alto = menu.offsetHeight, ancho = menu.offsetWidth, m = 8;
@@ -2863,26 +3003,144 @@ function abrirMenuFila(boton, fila, opciones) {
   menu.style.top = Math.max(m, haciaArriba ? r.top - 4 - Math.min(alto, arriba) : r.bottom + 4) + "px";
   if (haciaArriba) { menu.classList.add("arriba"); menu.style.maxHeight = arriba + "px"; } else menu.style.maxHeight = abajo + "px";
   menu.style.left = Math.min(innerWidth - ancho - m, Math.max(m, r.right - ancho)) + "px";
-  const items = [...menu.querySelectorAll("button")];
+  const items = () => [...menu.querySelectorAll("button, input")].filter((b) => b.offsetParent);
   const fuera = (ev) => { if (!menu.contains(ev.target) && ev.target !== boton) cerrarMenuFila(); };
   const teclas = (ev) => {
     if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cerrarMenuFila(true); return; }
     if (ev.key === "Tab") { cerrarMenuFila(); return; }
-    const i = items.indexOf(document.activeElement);
-    if (ev.key === "ArrowDown") { ev.preventDefault(); items[(i + 1) % items.length].focus(); }
-    if (ev.key === "ArrowUp") { ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+    const l = items(), i = l.indexOf(document.activeElement);
+    if (!l.length) return;
+    if (ev.key === "ArrowDown") { ev.preventDefault(); l[(i + 1) % l.length].focus(); }
+    if (ev.key === "ArrowUp") { ev.preventDefault(); l[(i - 1 + l.length) % l.length].focus(); }
   };
   const alMover = (ev) => { if (!menu.contains(ev.target)) cerrarMenuFila(); };
   document.addEventListener("pointerdown", fuera, true);
   document.addEventListener("keydown", teclas, true);
   addEventListener("scroll", alMover, true); addEventListener("resize", alMover);
-  menuFilaAbierto = { menu, boton, fila, quitar: () => {
+  menuFilaAbierto = { menu, boton, fila, alCerrar, quitar: () => {
     document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", teclas, true);
     removeEventListener("scroll", alMover, true); removeEventListener("resize", alMover);
   } };
   if (fila) fila.classList.add("menu-abierto");
   boton.setAttribute("aria-expanded", "true");
-  if (boton.matches(":focus-visible")) items[0].focus();
+  if (boton.matches(":focus-visible") && items()[0]) items()[0].focus();
+  return menu;
+}
+
+// ===== Avisos 🔔 (cambio 10): publicaciones, comentarios, respuestas y reacciones de los demás =====
+let avisos = null;                 // null = aún no cargados o la base de datos no tiene avisos
+let avisosReloj = null, avisosConocidos = null, nombresAvisos = {};
+const claveAviso = (a) => [a.tipo, a.creado_en, a.usuario_id, a.propuesta_id, a.carpeta_id].join("|");
+const AVISO_ICONO = { publica: "📢", comenta: "💬", responde: "↩️", reacciona: "😊", reacciona_comentario: "😊" };
+function haceCuanto(iso) {
+  const min = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (min < 1) return "ahora mismo";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.round(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "ayer" : d < 7 ? `hace ${d} días` : fecha(iso);
+}
+// Texto de un aviso: [quién, qué hizo, cita opcional]
+function partesAviso(a) {
+  const quien = (nombresAvisos[a.usuario_id] || {}).nombre || "Alguien";
+  const donde = (tuya) => a.carpeta ? ` en «${a.carpeta}» de ${tuya ? "tu propuesta " : ""}«${a.propuesta}»` : ` en ${tuya ? "tu propuesta " : ""}«${a.propuesta}»`;
+  const que = {
+    publica: `publicó la propuesta «${a.propuesta}»`,
+    comenta: "comentó" + donde(true),
+    responde: "te respondió" + donde(false),
+    reacciona: `reaccionó ${a.emoji} a «${a.carpeta || "una carpeta"}» de tu propuesta «${a.propuesta}»`,
+    reacciona_comentario: `reaccionó ${a.emoji} a tu comentario en «${a.propuesta}»`,
+  }[a.tipo] || `hizo algo en «${a.propuesta}»`;
+  return [quien, que, a.texto || ""];
+}
+const nuevosAvisos = () => (avisos || []).filter((a) => a.nuevo).length;
+async function cargarAvisos() {
+  if (!perfil || !token) return;
+  let lista;
+  try { lista = await rpc("mis_avisos"); }
+  catch (e) {
+    avisos = null; pintarCampana();
+    // Sin el cambio 10 en la base de datos no hay campana: se deja de preguntar hasta que se recargue la página
+    if (/function|función|404|not found/i.test(e && e.message || "")) { clearInterval(avisosReloj); avisosReloj = -1; }
+    return;
+  }
+  const faltan = [...new Set(lista.map((a) => a.usuario_id))].filter((id) => !nombresAvisos[id]);
+  if (faltan.length) {
+    try { for (const u of await leer("usuarios?select=id,nombre&id=in.(" + faltan.join(",") + ")")) nombresAvisos[u.id] = u; } catch {}
+  }
+  const antes = avisosConocidos;
+  avisosConocidos = new Set(lista.map(claveAviso));
+  const recien = antes ? lista.filter((a) => a.nuevo && !antes.has(claveAviso(a))) : [];
+  avisos = lista;
+  pintarCampana(recien.length > 0);
+  // Aviso del sistema si la pestaña está en segundo plano y la persona lo pidió
+  if (recien.length && document.hidden && localStorage.getItem("dc_avisos_escritorio") === "1" && "Notification" in window && Notification.permission === "granted") {
+    for (const a of recien.slice(0, 3)) {
+      const [quien, que, cita] = partesAviso(a);
+      try {
+        const n = new Notification(`${AVISO_ICONO[a.tipo] || "🔔"} ${quien}`, { body: que + (cita ? `\n«${cita}»` : ""), tag: claveAviso(a), icon: "img/mundo/carpeta-0.webp" });
+        n.onclick = () => { window.focus(); irAlAviso(a); n.close(); };
+      } catch {}
+    }
+  }
+}
+function iniciarAvisos() {
+  if (avisosReloj || !perfil) return;
+  cargarAvisos();
+  avisosReloj = setInterval(cargarAvisos, 60000);
+}
+function pararAvisos() {
+  clearInterval(avisosReloj); avisosReloj = null; avisos = null; avisosConocidos = null;
+  pintarCampana();
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden && avisosReloj) cargarAvisos(); });
+function pintarCampana(sonar = false) {
+  const sitio = $("#campana");
+  if (!perfil || !avisos) { sitio.replaceChildren(); return; }
+  const n = nuevosAvisos();
+  const b = el("button", { type: "button", class: "btn-campana" + (sonar ? " sonando" : ""), "aria-haspopup": "dialog",
+    title: n ? `${n} aviso${n === 1 ? "" : "s"} nuevo${n === 1 ? "" : "s"}` : "Avisos: publicaciones, comentarios, respuestas y reacciones",
+    "aria-label": n ? `Avisos, ${n} nuevos` : "Avisos", onclick: (ev) => abrirAvisos(ev.currentTarget) },
+    "🔔", n ? el("span", { class: "globo-num", text: n > 9 ? "9+" : String(n) }) : null);
+  sitio.replaceChildren(b);
+}
+function abrirAvisos(boton) {
+  const lista = avisos || [];
+  const hay = nuevosAvisos() > 0;
+  const escritorio = "Notification" in window
+    ? el("label", { class: "escritorio", title: "Mientras la web esté abierta en otra pestaña, te avisa con una notificación del ordenador" },
+        el("input", { type: "checkbox", checked: localStorage.getItem("dc_avisos_escritorio") === "1" && Notification.permission === "granted",
+          onchange: async (ev) => {
+            const caja = ev.currentTarget;
+            if (!caja.checked) { localStorage.setItem("dc_avisos_escritorio", "0"); return; }
+            const permiso = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+            if (permiso === "granted") { localStorage.setItem("dc_avisos_escritorio", "1"); aviso("Te avisaremos también en el escritorio mientras la web esté abierta"); }
+            else { caja.checked = false; aviso("El navegador no da permiso para avisar en el escritorio. Puedes activarlo en el candado de la barra de direcciones.", true); }
+          } }), "Avisarme en el escritorio")
+    : null;
+  abrirFlotante(boton, null, () => el("div", { class: "panel-avisos", role: "dialog", "aria-label": "Avisos" },
+    el("div", { class: "cab-avisos" }, el("strong", { text: "🔔 Avisos" }), escritorio),
+    lista.length
+      ? lista.map((a) => {
+          const [quien, que, cita] = partesAviso(a);
+          return el("button", { type: "button", class: "aviso-item" + (a.nuevo ? " nuevo" : ""), onclick: () => { cerrarMenuFila(); irAlAviso(a); } },
+            el("span", { class: "aviso-ico", text: a.emoji && a.tipo.startsWith("reacciona") ? a.emoji : AVISO_ICONO[a.tipo] || "🔔" }),
+            el("span", { class: "aviso-txt" }, el("strong", { text: quien }), " " + que,
+              cita ? el("span", { class: "aviso-cita", text: "«" + cita + "»" }) : null,
+              el("span", { class: "aviso-cuando", text: haceCuanto(a.creado_en) })));
+        })
+      : el("p", { class: "sin-avisos", text: "Aún no hay avisos. Aquí verás cuando alguien publique una propuesta, comente o reaccione a lo tuyo, o responda donde escribiste." })),
+    // Al cerrar, todo queda leído
+    () => { if (avisos) { avisos.forEach((a) => { a.nuevo = false; }); pintarCampana(); } });
+  if (hay) rpc("marcar_avisos_vistos").catch(() => {});
+}
+// Lleva a la propuesta del aviso; si era un comentario, abre su conversación; si era una reacción, señala la carpeta
+let avisoPendiente = null;
+function irAlAviso(a) {
+  avisoPendiente = a;
+  const destino = "#/p/" + encodeURIComponent(a.propuesta_id);
+  if (location.hash === destino) enrutar(); else location.hash = destino;
 }
 
 function dialogo(titulo, contenido, botones) {
@@ -3515,6 +3773,7 @@ const PASOS = {
     { en: '[data-tour="nueva-propuesta"]', titulo: "✏️ Crea tu propuesta", texto: "Diseña tu estructura de carpetas dentro de la temática. Mientras sea un borrador solo la ves tú; cuando la publiques, todos podrán votarla." },
     { en: '[data-tour="nueva-tematica"]', titulo: "¿Falta un tema?", texto: "Cualquiera puede crear una temática. Solo quien la crea (o el administrador) puede renombrarla o eliminarla." },
     { en: '#menu a[href="#/mis"]', titulo: "Mis propuestas", texto: "Tus borradores y tus propuestas publicadas. Te avisa cuando alguien comenta." },
+    { en: "#campana button", titulo: "🔔 Avisos", texto: "Aquí te avisa cuando alguien publica una propuesta, comenta o reacciona a lo tuyo, o responde donde escribiste. Pulsa un aviso para ir directo." },
     { en: "#tema", titulo: "☀️ Claro u 🌙 oscuro", texto: "Elige el tema de la web, o deja 🖥️ para que siga al de tu ordenador." },
     { en: "#btnAyuda", titulo: "❓ Ayuda siempre a mano", texto: "Guías cortas, este recorrido otra vez y un ejemplo para practicar sin miedo a romper nada.",
       extra: (fin) => el("button", { type: "button", onclick: () => { fin(true); abrirPractica(); } }, "🧪 Practicar ahora") },
@@ -3635,6 +3894,11 @@ const GUIAS = [
     "Norma de los nombres: solo la primera letra en mayúscula, el resto en minúsculas. Por ejemplo «Facturas de proveedores», no «FACTURAS DE PROVEEDORES».",
     "Las siglas (RRHH, IVA, PRL…) y los nombres propios (Valencia, Sweet Rooms…) se quedan como van.",
     "Si un nombre no cumple la norma, al lado sale la sugerencia «Aa → …»: púlsala para cambiarlo, o ✕ para dejarlo como está. «Aa Corregir mayúsculas» las arregla todas de una vez." ] },
+  { icono: "🔔", titulo: "Avisos y descargas", cuerpo: [
+    "La campana 🔔 de arriba avisa cuando alguien publica una propuesta, comenta en una tuya, responde en un hilo donde escribiste o reacciona a tus carpetas o comentarios. El número rojo son los nuevos.",
+    "Pulsa un aviso para ir a la propuesta: si era un comentario, se abre la conversación; si era una reacción, se señala la carpeta.",
+    "Marca «Avisarme en el escritorio» para recibir también una notificación del ordenador mientras la web esté abierta en otra pestaña.",
+    "En una propuesta, «⬇ Descargar» baja las carpetas listas para usar (.zip: descomprímelo y tienes todas las carpetas vacías), una lista para Excel (.csv) o el árbol en texto." ] },
   { icono: "↶", titulo: "Deshacer y atajos", cuerpo: [
     "↶ Deshacer y ↷ Rehacer en el editor, o Ctrl+Z y Ctrl+Y (⌘Z y ⌘⇧Z en Mac).",
     "Al renombrar: Intro guarda, Esc cancela.",
@@ -3708,6 +3972,7 @@ const PISTAS = [
   [/^Desplegar todo/, "Abre todas las carpetas del árbol"],
   [/^Plegar/, "Pliega los canales o todo el árbol"],
   [/^Copiar como texto/, "Copia el árbol como texto para pegarlo en un correo o documento"],
+  [/^⬇ Descargar/, "Descarga las carpetas listas para usar (.zip), una lista para Excel o el árbol en texto"],
   [/^💬 Comentarios generales/, "Comentarios sobre la propuesta entera"],
   [/^＋ Carpeta principal/, "Crea una carpeta de primer nivel (será un equipo de Teams)"],
   [/^＋ Desde plantilla/, "Añade una estructura ya hecha"],
