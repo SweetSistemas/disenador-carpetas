@@ -141,17 +141,27 @@
   .fila .nombre { font-weight: 500; cursor: text; overflow-wrap: anywhere; }
   .fila .desc { color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1; }
   .fila input { padding: 2px 6px; width: auto; min-width: 200px; flex: 1; }
+  /* Solo dos botones al final de la fila (＋ y ⋯): no tapan el nombre ni la sugerencia de mayúsculas */
   .fila .acciones { display: flex; gap: 2px; opacity: 0; flex: none; margin-left: auto; }
-  .fila:hover .acciones, .fila:focus-within .acciones { opacity: 1; }
+  .fila:hover .acciones, .fila:focus-within .acciones, .fila.menu-abierto .acciones { opacity: 1; }
   @media (hover: none) { .fila .acciones { opacity: 1; } }
-  /* Con ratón, los botones flotan sobre la fila y no le quitan sitio al nombre */
-  @media (hover: hover) {
-    .fila { position: relative; }
-    .fila .acciones { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); background: var(--papel); border-radius: 8px;
-      box-shadow: 0 1px 6px rgba(0,0,0,.15); padding: 2px; pointer-events: none; z-index: 2; }
-    .fila:hover .acciones, .fila:focus-within .acciones { pointer-events: auto; }
-  }
-  @media (hover: none) { .fila .acciones { flex-wrap: wrap; } }
+  .fila.menu-abierto { background: var(--acento-claro); }
+  .acciones button.mas-opciones { font-weight: 800; letter-spacing: 1px; }
+  /* Menú desplegable de una carpeta: se abre hacia abajo o hacia arriba según el sitio que haya */
+  .menu-fila { position: fixed; z-index: 60; min-width: 230px; max-height: calc(100vh - 16px); overflow: auto; padding: 5px;
+    background: var(--papel); color: var(--tinta); border: 1px solid var(--borde); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.22);
+    animation: menuAparece .14s ease-out; }
+  .menu-fila.arriba { animation-name: menuApareceArriba; }
+  @keyframes menuAparece { from { opacity: 0; transform: translateY(-4px); } }
+  @keyframes menuApareceArriba { from { opacity: 0; transform: translateY(4px); } }
+  .menu-fila button { --alto: 0px; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 7px 10px; font-size: 14px;
+    border: 0; border-radius: 8px; background: none; box-shadow: none; color: inherit; font-weight: 500; }
+  html:root .menu-fila button { background: none; box-shadow: none; border: 0; }
+  html:root .menu-fila button:hover, html:root .menu-fila button:focus-visible { background: var(--acento-claro); outline: none; }
+  .menu-fila button .ico { width: 22px; text-align: center; flex: none; }
+  html:root .menu-fila button.borrar { color: var(--peligro); }
+  .menu-fila hr { border: 0; border-top: 1px solid var(--borde); margin: 4px 6px; }
+  @media (prefers-reduced-motion: reduce) { .menu-fila { animation: none; } }
   .zona-edicion.doble .previa .escena:not(.esc-barrio):not(.esc-interior) > .objetos { zoom: 1; }
   .acciones button { padding: 2px 7px; font-size: 13px; border-color: transparent; background: none; color: var(--suave); }
   .acciones button:hover { border-color: var(--borde); background: var(--papel); color: var(--tinta); }
@@ -1597,7 +1607,6 @@ function arbolDesplegable(p, ctx) {
     const conversacion = {
       propuesta: datos, usuarios: ctx.usuarios, lista: coms,
       cargar: () => rpc("comentarios_de", { p_propuesta_id: p.id }),
-      editarNota: async (c, texto) => { await rpc("editar_nota", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_texto: texto }); c.descripcion = texto; },
       alCambiar: () => { coms = conversacion.lista; opts.comentarios = agruparComentarios(coms); pintar(); },
     };
     const opts = {
@@ -2067,7 +2076,7 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
   }
   function pintar() {
     const grupo = agruparComentarios(ctx.lista).get(carpeta ? carpeta.id : "") || { hilos: [] };
-    const nota = carpeta ? el("div", { class: "nota-autor" },
+    const nota = carpeta && (ctx.editarNota || carpeta.descripcion) ? el("div", { class: "nota-autor" },
       el("div", { class: "cabecera" }, el("strong", { text: "📝 Nota del autor" }),
         ctx.editarNota && esAutor && !editandoNota ? el("button", { type: "button", class: "enlace", onclick: () => { editandoNota = true; pintar(); } }, carpeta.descripcion ? "✎ Editar nota" : "＋ Añadir nota") : null),
       editandoNota
@@ -2580,7 +2589,7 @@ async function vistaPropuesta(id, silencioso) {
   const conversacion = {
     propuesta: p, usuarios: ctx.usuarios, lista: coms,
     cargar: () => rpc("comentarios_de", { p_propuesta_id: p.id }),
-    editarNota: async (c, texto) => { await rpc("editar_nota", { p_propuesta_id: p.id, p_carpeta_id: c.id, p_texto: texto }); c.descripcion = texto; },
+    // Al ver una propuesta la nota del autor solo se lee: se cambia desde el editor
     alCambiar: () => { coms = conversacion.lista; opts.comentarios = agruparComentarios(coms); pintarArbol(); },
   };
   const botonGenerales = el("button");
@@ -2811,6 +2820,56 @@ const ops = {
 
 // ===== Diálogos genéricos =====
 // Muestra un diálogo con contenido y botones; devuelve el "valor" del botón pulsado (o null si se cierra)
+// Menú desplegable junto a un botón. Se abre hacia abajo si cabe y si no hacia arriba.
+// opciones: [icono, texto, fn, clase] | "—" (separador) | null (se salta)
+let menuFilaAbierto = null;
+function cerrarMenuFila(devolverFoco = false) {
+  if (!menuFilaAbierto) return;
+  const { menu, boton, fila, quitar } = menuFilaAbierto;
+  menuFilaAbierto = null;
+  menu.remove(); quitar();
+  if (fila) fila.classList.remove("menu-abierto");
+  boton.setAttribute("aria-expanded", "false");
+  if (devolverFoco && boton.isConnected) boton.focus();
+}
+function abrirMenuFila(boton, fila, opciones) {
+  const yaEra = menuFilaAbierto && menuFilaAbierto.boton === boton;
+  cerrarMenuFila();
+  if (yaEra) return;
+  const limpias = opciones.filter(Boolean).filter((o, i, l) => o !== "—" || (i > 0 && l[i - 1] !== "—" && i < l.length - 1));
+  const menu = el("div", { class: "menu-fila", role: "menu" },
+    ...limpias.map((o) => o === "—" ? el("hr") : el("button", { type: "button", role: "menuitem", class: o[3] || "", title: o[1],
+      onclick: () => { cerrarMenuFila(); o[2](); } }, el("span", { class: "ico", text: o[0] }), o[1])));
+  document.body.append(menu);
+  // Colocar: debajo del botón alineado a su derecha; si no cabe debajo y arriba hay más sitio, encima
+  const r = boton.getBoundingClientRect(), alto = menu.offsetHeight, ancho = menu.offsetWidth, m = 8;
+  const abajo = innerHeight - r.bottom - m, arriba = r.top - m;
+  const haciaArriba = alto > abajo && arriba > abajo;
+  menu.style.top = Math.max(m, haciaArriba ? r.top - 4 - Math.min(alto, arriba) : r.bottom + 4) + "px";
+  if (haciaArriba) { menu.classList.add("arriba"); menu.style.maxHeight = arriba + "px"; } else menu.style.maxHeight = abajo + "px";
+  menu.style.left = Math.min(innerWidth - ancho - m, Math.max(m, r.right - ancho)) + "px";
+  const items = [...menu.querySelectorAll("button")];
+  const fuera = (ev) => { if (!menu.contains(ev.target) && ev.target !== boton) cerrarMenuFila(); };
+  const teclas = (ev) => {
+    if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); cerrarMenuFila(true); return; }
+    if (ev.key === "Tab") { cerrarMenuFila(); return; }
+    const i = items.indexOf(document.activeElement);
+    if (ev.key === "ArrowDown") { ev.preventDefault(); items[(i + 1) % items.length].focus(); }
+    if (ev.key === "ArrowUp") { ev.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
+  };
+  const alMover = (ev) => { if (!menu.contains(ev.target)) cerrarMenuFila(); };
+  document.addEventListener("pointerdown", fuera, true);
+  document.addEventListener("keydown", teclas, true);
+  addEventListener("scroll", alMover, true); addEventListener("resize", alMover);
+  menuFilaAbierto = { menu, boton, fila, quitar: () => {
+    document.removeEventListener("pointerdown", fuera, true); document.removeEventListener("keydown", teclas, true);
+    removeEventListener("scroll", alMover, true); removeEventListener("resize", alMover);
+  } };
+  if (fila) fila.classList.add("menu-abierto");
+  boton.setAttribute("aria-expanded", "true");
+  if (boton.matches(":focus-visible")) items[0].focus();
+}
+
 function dialogo(titulo, contenido, botones) {
   return new Promise((resolver) => {
     let valor = null;
@@ -3197,10 +3256,10 @@ async function vistaEditor(id) {
       if (marcas) f.append(...marcas);
     }
 
-    const accion = (texto, titulo, fn, cls) => el("button", { type: "button", title: titulo, "aria-label": titulo, class: cls, text: texto, onclick: fn });
-    f.append(el("div", { class: "acciones" },
-      accion("＋", "Nueva subcarpeta dentro", () => nuevaCarpeta(c.hijos, c.id)),
-      accion("⧉", "Duplicar con todo su contenido", () => {
+    // Lo más usado (＋) queda a mano; el resto va en el menú ⋯ con su nombre escrito
+    const pos = info.lista.indexOf(c);
+    const opciones = [
+      ["⧉", "Duplicar con todo su contenido", () => {
         const copia = copiaNueva([c])[0];
         copia.nombre = c.nombre + " (copia)";
         info.lista.splice(info.lista.indexOf(c) + 1, 0, copia);
@@ -3208,17 +3267,24 @@ async function vistaEditor(id) {
         editandoId = copia.id;
         animar.nuevas.add(copia.id);
         cambio();
-      }),
-      accion("▦", "Plantillas", () => menuPlantillas(c)),
-      accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
-      accion("🎨", "Icono y color", async () => { if (await elegirAspecto(c)) { animar.destellos.add(c.id); cambio(); } }),
-      accion("📝", "Nota del autor", () => editarDescripcion(c, cambio)),
-      accion("💬", "Comentarios", () => optsComentarios.alAbrirCarpeta(c)),
-      accion("↑", "Subir", () => ops.subir(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
-      accion("↓", "Bajar", () => ops.bajar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
-      accion("←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
-      accion("→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); animar.destellos.add(c.id); cambio(); } }),
-      accion("🗑", "Eliminar", () => borrarCarpeta(c, info.lista, (fn) => { f.classList.add("saliendo"); setTimeout(fn, 200); }), "borrar")));
+      }],
+      ["▦", "Plantillas", () => menuPlantillas(c)],
+      ["✎", "Renombrar", () => { editandoId = c.id; pintar(); }],
+      ["🎨", "Icono y color", async () => { if (await elegirAspecto(c)) { animar.destellos.add(c.id); cambio(); } }],
+      ["📝", "Nota del autor", () => editarDescripcion(c, cambio)],
+      ["💬", "Comentarios", () => optsComentarios.alAbrirCarpeta(c)],
+      "—",
+      pos > 0 ? ["↑", "Subir", () => ops.subir(arbol, c.id) && (animar.destellos.add(c.id), cambio())] : null,
+      pos < info.lista.length - 1 ? ["↓", "Bajar", () => ops.bajar(arbol, c.id) && (animar.destellos.add(c.id), cambio())] : null,
+      info.prof > 0 ? ["←", "Sacar un nivel", () => ops.sacar(arbol, c.id) && (animar.destellos.add(c.id), cambio())] : null,
+      pos > 0 ? ["→", "Meter dentro de la carpeta de arriba", () => { const p = ops.meter(arbol, c.id); if (p) { cerradasEditor.delete(p); animar.destellos.add(c.id); cambio(); } }] : null,
+      "—",
+      ["🗑", "Eliminar", () => borrarCarpeta(c, info.lista, (fn) => { f.classList.add("saliendo"); setTimeout(fn, 200); }), "borrar"],
+    ];
+    f.append(el("div", { class: "acciones" },
+      el("button", { type: "button", title: "Nueva subcarpeta dentro", "aria-label": "Nueva subcarpeta dentro de " + c.nombre, text: "＋", onclick: () => nuevaCarpeta(c.hijos, c.id) }),
+      el("button", { type: "button", class: "mas-opciones", title: "Más opciones", "aria-label": "Más opciones de " + c.nombre, "aria-haspopup": "menu", text: "⋯",
+        onclick: (ev) => abrirMenuFila(ev.currentTarget, f, opciones) })));
 
     // Arrastrar y soltar
     f.addEventListener("dragstart", (ev) => {
@@ -3386,7 +3452,7 @@ async function vistaEditor(id) {
           : [el("button", { onclick: () => guardar(false) }, "Guardar borrador"), " ",
              el("button", { class: "principal", onclick: () => guardar(true) }, "Guardar y publicar")])),
     zonaEdicion,
-    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. Las flechas ↑ ↓ ← → hacen lo mismo sin arrastrar. ⧉ duplica una carpeta con todo su contenido y ▦ abre las plantillas. ¿Te equivocaste? ↶ o Ctrl+Z." }));
+    el("p", { class: "ayuda", text: "Consejos: haz clic en un nombre para renombrarlo. Arrastra una carpeta y suéltala sobre otra para meterla dentro, o en su borde superior o inferior para colocarla antes o después. En cada carpeta, ＋ crea una subcarpeta y ⋯ abre el resto: duplicar, plantillas, nota, mover o eliminar. ¿Te equivocaste? ↶ o Ctrl+Z." }));
   recorridoSiToca("editor");
 }
 
@@ -3448,7 +3514,7 @@ const PASOS = {
   ] : []).concat([
     { en: '[data-tour="campos"]', titulo: "Título y explicación", texto: "Ponle un nombre claro y cuenta qué cambias y por qué. Así es más fácil que la voten." },
     { en: '[data-tour="carpeta-principal"]', titulo: "＋ Añade carpetas", texto: "«＋ Carpeta principal» crea un equipo nuevo. «＋ Desde plantilla» trae estructuras ya hechas." },
-    { en: ".columna-arbol .fila", titulo: "Cada carpeta", texto: "Clic en el nombre para renombrar y en el icono para elegir icono y color. Pasa el ratón para ver sus herramientas: ＋ subcarpeta, ⧉ duplicar, 📝 nota, flechas para mover y 🗑 eliminar. Si un nombre no sigue la norma de mayúsculas, te sugiere cómo escribirlo." },
+    { en: ".columna-arbol .fila", titulo: "Cada carpeta", texto: "Clic en el nombre para renombrar y en el icono para elegir icono y color. Al final de la fila: ＋ crea una subcarpeta y ⋯ abre el menú con todo lo demás (duplicar, nota, mover, eliminar…). Si un nombre no sigue la norma de mayúsculas, te sugiere cómo escribirlo." },
     { en: '[data-tour="deshacer"]', titulo: "↶ ¿Te equivocaste?", texto: "Deshaz y rehaz lo que quieras, también con Ctrl+Z y Ctrl+Y." },
     { en: '[data-tour="previa"]', titulo: "🌍 Vista previa", texto: "Enseña el mundo al lado mientras editas. Desde ahí también puedes crear, mover y renombrar." },
     { en: '[data-tour="guardar"]', titulo: editor && editor.practica ? "Cuando quieras" : "💾 Guarda", texto: editor && editor.practica
@@ -3554,7 +3620,7 @@ const GUIAS = [
   { icono: "↶", titulo: "Deshacer y atajos", cuerpo: [
     "↶ Deshacer y ↷ Rehacer en el editor, o Ctrl+Z y Ctrl+Y (⌘Z y ⌘⇧Z en Mac).",
     "Al renombrar: Intro guarda, Esc cancela.",
-    "Flechas ↑ ↓ ← → de cada carpeta: subir, bajar, sacar fuera o meter dentro de la de arriba.",
+    "En el menú ⋯ de cada carpeta: subir, bajar, sacar un nivel o meter dentro de la de arriba.",
     "Si cierras sin guardar, la próxima vez te ofrece recuperar los cambios." ] },
   { icono: "📋", titulo: "Plantillas", cuerpo: [
     "«＋ Desde plantilla» añade estructuras típicas (por departamento, por año, por hotel…).",
