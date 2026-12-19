@@ -1121,6 +1121,20 @@ function normalizar(lista) {
 const extras = (c) => ({ ...(c.icono ? { icono: c.icono } : {}), ...(c.color ? { color: c.color } : {}), ...(c.normaOk ? { normaOk: c.normaOk } : {}) });
 function clonar(lista) { return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, ...extras(c), hijos: clonar(c.hijos) })); }
 function todosLosIds(lista, out = []) { for (const c of lista) { out.push(c.id); todosLosIds(c.hijos, out); } return out; }
+// Carpetas a plegar para ver solo equipos y canales: los canales (nivel 2) y todo lo que tienen debajo
+function idsDesdeCanales(lista, prof = 0, out = []) {
+  for (const c of lista) { if (prof >= 1 && c.hijos.length) out.push(c.id); idsDesdeCanales(c.hijos, prof + 1, out); }
+  return out;
+}
+// Botón «Plegar ▾»: deja elegir entre plegar los canales o plegarlo todo.
+// grupos: [[conjuntoDeCerradas, () => arbol], ...]; repintar: función que vuelve a dibujar
+function botonPlegar(grupos, repintar) {
+  const plegar = (todo) => { for (const [cerr, arbolDe] of grupos) { cerr.clear(); (todo ? todosLosIds : idsDesdeCanales)(arbolDe()).forEach((i) => cerr.add(i)); } repintar(); };
+  return el("button", { type: "button", class: "boton-plegar", "aria-haspopup": "menu", title: "Elige qué plegar: los canales o todo",
+    onclick: (ev) => abrirMenuFila(ev.currentTarget, null, [
+      ["#", "Plegar los canales (ver solo equipos y canales)", () => plegar(false)],
+      ["📁", "Plegar todo (ver solo los equipos)", () => plegar(true)]]) }, "Plegar ▾");
+}
 
 function nombreAutor(p, ctx) {
   const a = ctx.usuarios[p.usuario_id];
@@ -1603,7 +1617,7 @@ function arbolDesplegable(p, ctx) {
     } catch (e) { caja.replaceChildren(el("p", { class: "vacio", text: "No se pudieron cargar las carpetas." })); return; }
     if (!datos) { caja.replaceChildren(el("p", { class: "vacio", text: "Esta propuesta ya no está publicada." })); return; }
     const arbol = normalizar(datos.estructura);
-    const cerradas = new Set();
+    const cerradas = new Set(idsDesdeCanales(arbol)); // los canales empiezan plegados
     const conversacion = {
       propuesta: datos, usuarios: ctx.usuarios, lista: coms,
       cargar: () => rpc("comentarios_de", { p_propuesta_id: p.id }),
@@ -2581,7 +2595,7 @@ async function vistaPropuesta(id, silencioso) {
   if (!p) { app.replaceChildren(el("p", { class: "vacio" }, "Esta propuesta no existe o ya no está publicada. ", el("a", { href: "#/", text: "Volver a la lista" }))); return; }
 
   const arbol = normalizar(p.estructura);
-  const cerradas = new Set();
+  const cerradas = new Set(idsDesdeCanales(arbol)); // los canales empiezan plegados
   const panel = el("div", { class: "panel" });
   const resumenReac = el("span", { class: "meta" });
   if (perfil && p.usuario_id === perfil.id) rpc("marcar_visto", { p_propuesta_id: p.id }).catch(() => {});
@@ -2616,7 +2630,7 @@ async function vistaPropuesta(id, silencioso) {
   const estadoCiudad = {};
   const botonesArbol = el("span", { style: "display:contents" },
     el("button", { onclick: () => { cerradas.clear(); pintarArbol(); } }, "Desplegar todo"),
-    el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradas.add(i)); pintarArbol(); } }, "Plegar todo"));
+    botonPlegar([[cerradas, () => arbol]], () => pintarArbol()));
   // Árbol y mundo a la vez: clic en el árbol lleva al mundo; en el árbol se marca dónde está el mundo
   const marcarEnArbol = (ruta) => {
     panel.querySelectorAll(".fila.en-mundo").forEach((f) => f.classList.remove("en-mundo"));
@@ -2729,7 +2743,7 @@ async function vistaComparar(idA, idB) {
   for (const [r, id] of rB) { if (rA.has(r)) marcasB.set(id, "comun"); else { marcasB.set(id, "solo-b"); soloB++; } }
   const total = new Set([...rA.keys(), ...rB.keys()]).size || 1;
 
-  const cerradasA = new Set(), cerradasB = new Set();
+  const cerradasA = new Set(idsDesdeCanales(arbolA)), cerradasB = new Set(idsDesdeCanales(arbolB)); // canales plegados
   const panelA = el("div", { class: "panel" }), panelB = el("div", { class: "panel" });
   const pintarA = () => panelA.replaceChildren(arbolLectura(arbolA, cerradasA, { repintar: pintarA, marcas: marcasA }));
   const pintarB = () => panelB.replaceChildren(arbolLectura(arbolB, cerradasB, { repintar: pintarB, marcas: marcasB }));
@@ -2754,7 +2768,8 @@ async function vistaComparar(idA, idB) {
     el("div", { class: "barra" },
       el("button", { onclick: () => (location.hash = `#/comparar/${b.id}/${a.id}`) }, "⇆ Intercambiar lados"),
       selector,
-      botonDesplegar),
+      botonDesplegar,
+      botonPlegar([[cerradasA, () => arbolA], [cerradasB, () => arbolB]], () => { pintarA(); pintarB(); })),
     contenido);
   pintarComparacion();
 
@@ -3034,6 +3049,8 @@ async function vistaEditor(id) {
   }
 
   const arbol = editor.arbol;
+  // La primera vez que se abre esta propuesta en el editor, los canales salen plegados
+  if (!editoresPlegados.has(editor)) { editoresPlegados.add(editor); cerradasEditor.clear(); idsDesdeCanales(arbol).forEach((i) => cerradasEditor.add(i)); }
   const practica = !!editor.practica;
   let hist = historias.get(editor);
   if (!hist) { hist = { pasado: [], futuro: [], actual: JSON.stringify(arbol) }; historias.set(editor, hist); }
@@ -3441,7 +3458,7 @@ async function vistaEditor(id) {
         if (on) previa.scrollIntoView({ behavior: "smooth", block: "nearest" });
       }, "data-tour": "previa", class: localStorage.getItem("dc_previa") === "1" ? "activo" : null }, "🌍 Vista previa"),
       el("button", { onclick: () => { cerradasEditor.clear(); pintar(); } }, "Desplegar todo"),
-      el("button", { onclick: () => { todosLosIds(arbol).forEach((i) => cerradasEditor.add(i)); pintar(); } }, "Plegar todo"),
+      botonPlegar([[cerradasEditor, () => arbol]], () => pintar()),
       contador,
       el("span", { class: "derecha", "data-tour": "guardar" },
         practica
@@ -3457,6 +3474,7 @@ async function vistaEditor(id) {
 }
 
 const cerradasEditor = new Set();
+const editoresPlegados = new WeakSet();
 let editandoId = null;
 let arrastrandoId = null;
 
@@ -3688,7 +3706,7 @@ const PISTAS = [
   [/^✎ Crear mi versión/, "Copia esta propuesta en un borrador tuyo para cambiar lo que quieras"],
   [/^⇆ Comparar/, "Pon esta propuesta al lado de otra de la misma temática"],
   [/^Desplegar todo/, "Abre todas las carpetas del árbol"],
-  [/^Plegar todo/, "Cierra todas las carpetas del árbol"],
+  [/^Plegar/, "Pliega los canales o todo el árbol"],
   [/^Copiar como texto/, "Copia el árbol como texto para pegarlo en un correo o documento"],
   [/^💬 Comentarios generales/, "Comentarios sobre la propuesta entera"],
   [/^＋ Carpeta principal/, "Crea una carpeta de primer nivel (será un equipo de Teams)"],
