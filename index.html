@@ -793,6 +793,31 @@
 
 
 
+
+  /* ===== Icono y color, norma de nombres ===== */
+  .fila .elegir-icono { --alto: 0px; border: 0; box-shadow: none; padding: 0; cursor: pointer; }
+  .fila .elegir-icono:hover { transform: scale(1.12); background: color-mix(in srgb, var(--tono, #2f6f62) 24%, var(--mezcla, white)); }
+  .aspecto h4 { margin: 14px 0 6px; font-size: 14px; }
+  .aspecto small.meta { display: block; margin: 8px 0 2px; }
+  .aspecto-vista { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--fondo) 60%, var(--papel)); }
+  .aspecto-icono { width: 44px; height: 44px; display: grid; place-items: center; font-size: 24px; border-radius: 12px;
+    background: color-mix(in srgb, var(--tono, #2f6f62) 18%, var(--mezcla, white)); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--tono, #2f6f62) 55%, transparent); }
+  .aspecto-iconos { display: flex; flex-wrap: wrap; gap: 4px; }
+  .emo-icono { --alto: 0px; width: 38px; height: 38px; padding: 0; justify-content: center; font-size: 20px; border-radius: 10px; box-shadow: none; }
+  .emo-icono.elegido { border-color: var(--acento); box-shadow: 0 0 0 2px var(--acento); }
+  .aspecto-colores { display: flex; flex-wrap: wrap; gap: 6px; }
+  .aspecto-colores .color { --alto: 0px; width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--c); border: 2px solid var(--papel); box-shadow: 0 0 0 1px var(--borde); justify-content: center; font-size: 12px; font-weight: 800; color: var(--suave); }
+  .aspecto-colores .color.auto { background: conic-gradient(#2f6f62, #3b6fb6, #b5651d, #8e44ad, #c0392b, #2f6f62); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .aspecto-colores .color.elegido { box-shadow: 0 0 0 3px var(--tinta); }
+  .aspecto-hijas { display: flex !important; align-items: center; gap: 8px; margin: 12px 0 0 !important; font-weight: 600; cursor: pointer; }
+  .aspecto-hijas input { width: 18px; height: 18px; accent-color: var(--acento); }
+  .norma { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+  .norma button { --alto: 0px; box-shadow: none; padding: 1px 8px; font-size: 12px; border-radius: 99px; line-height: 1.5; }
+  .norma .norma-aplicar { background: #fff4d6; border: 1px dashed #d9a640; color: #6b4e00; font-weight: 600; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block; }
+  .norma .norma-aplicar:hover { background: #ffe7a8; }
+  .norma .norma-dejar { padding: 1px 6px; color: var(--suave); background: transparent; border-color: transparent; }
+  .norma-todas { background: #fff4d6; border-color: #d9a640; }
+  :root[data-tema="oscuro"] .norma .norma-aplicar, :root[data-tema="oscuro"] .norma-todas { background: #3d3115; color: #f0c870; border-color: #8a6d2c; }
   /* ===== Entrada: el archivador saca la carpeta ===== */
   .escenario-entrar { position: relative; max-width: 470px; margin: 36px auto 40px; padding-top: 18px; perspective: 1600px; }
   .arch-cuerpo, .arch-cajon { position: absolute; left: 50%; pointer-events: none; display: none; }
@@ -1069,10 +1094,15 @@ function normalizar(lista) {
     id: c.id || nuevoId(),
     nombre: String(c.nombre || "Sin nombre").slice(0, 120),
     descripcion: String(c.descripcion || "").slice(0, 300),
+    ...(c.icono ? { icono: String(c.icono).slice(0, 16) } : {}),
+    ...(c.color && /^#[0-9a-f]{6}$/i.test(c.color) ? { color: c.color } : {}),
+    ...(c.normaOk ? { normaOk: String(c.normaOk).slice(0, 120) } : {}),
     hijos: normalizar(c.hijos),
   }));
 }
-function clonar(lista) { return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, hijos: clonar(c.hijos) })); }
+// Aspecto elegido por el usuario (icono y color) y «dejarlo así» de la norma de nombres
+const extras = (c) => ({ ...(c.icono ? { icono: c.icono } : {}), ...(c.color ? { color: c.color } : {}), ...(c.normaOk ? { normaOk: c.normaOk } : {}) });
+function clonar(lista) { return lista.map((c) => ({ id: c.id, nombre: c.nombre, descripcion: c.descripcion, ...extras(c), hijos: clonar(c.hijos) })); }
 function todosLosIds(lista, out = []) { for (const c of lista) { out.push(c.id); todosLosIds(c.hijos, out); } return out; }
 
 function nombreAutor(p, ctx) {
@@ -1760,11 +1790,91 @@ const ICONOS = [
   [/manual|procedim|protocolo|normativ|politica/, "📘"], [/informe|estadistic|indicador|kpi/, "📈"], [/evento|congreso|reunion|acta/, "📅"],
   [/hotel|establecimiento|sweet/, "🏨"], [/energia|luz|agua|gas|suministro/, "💡"], [/inventario|almacen|stock/, "🏷️"],
 ];
-function iconoCarpeta(nombre, abierta) {
+// El icono lo elige cada uno; si no, carpeta normal. ICONOS solo sirve para sugerir.
+function iconoDe(c, abierta) { return c.icono || (abierta ? "📂" : "📁"); }
+function iconosSugeridos(nombre) {
   const n = nombre.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  for (const [re, ico] of ICONOS) if (re.test(n)) return ico;
-  return abierta ? "📂" : "📁";
+  const out = [];
+  for (const [re, ico] of ICONOS) if (re.test(n) && !out.includes(ico)) out.push(ico);
+  return out;
 }
+const GRUPOS_ICONOS = [
+  ["Carpetas y papeles", ["📁", "🗂️", "🗃️", "🗄️", "📦", "🧾", "📋", "📝", "📄", "📘", "📕", "📗", "📙", "📒", "📎", "🗒️"]],
+  ["Hotel", ["🏨", "🛎️", "🛏️", "🧹", "🧺", "🍽️", "☕", "🍷", "🔑", "🚪", "🧳", "🏊", "🅿️", "🌴"]],
+  ["Personas", ["👥", "🧑‍💼", "🤝", "🎓", "📣", "✉️", "📞", "💬", "⭐"]],
+  ["Dinero", ["💶", "💰", "📊", "📈", "🧮", "🏦", "💳", "🏷️"]],
+  ["Técnica", ["🔧", "💻", "💡", "🧯", "⛑️", "🔌", "📡", "🖨️", "🔒"]],
+  ["Otros", ["⚖️", "✅", "📅", "🚚", "🖼️", "🌍", "❗", "🔥", "🌱"]],
+];
+// Diálogo para elegir icono y color de una carpeta (con sugerencias según el nombre)
+async function elegirAspecto(c) {
+  let icono = c.icono || "", color = c.color || "";
+  const vista = el("div", { class: "aspecto-vista" });
+  const pintarVista = () => vista.replaceChildren(
+    el("span", { class: "aspecto-icono", style: color ? `--tono:${color}` : null, text: icono || "📁" }),
+    el("strong", { text: c.nombre }));
+  const botonIcono = (ico) => el("button", { type: "button", class: "emo-icono" + (ico === icono ? " elegido" : ""), title: ico ? "Usar " + ico : "Sin icono: carpeta normal", "aria-label": ico || "Sin icono",
+    onclick: (ev) => { icono = ico; ev.currentTarget.closest(".aspecto").querySelectorAll(".emo-icono").forEach((b) => b.classList.toggle("elegido", b === ev.currentTarget)); pintarVista(); } }, ico || "📁");
+  const sugeridos = iconosSugeridos(c.nombre);
+  const colores = el("div", { class: "aspecto-colores" },
+    ["", ...TONOS].map((t) => el("button", { type: "button", class: "color" + (t === color ? " elegido" : "") + (t ? "" : " auto"), title: t ? "Usar este color" : "Automático (el de su rama)", "aria-label": t ? "Color " + t : "Color automático",
+      style: t ? `--c:${t}` : null, onclick: (ev) => { color = t; colores.querySelectorAll(".color").forEach((b) => b.classList.toggle("elegido", b === ev.currentTarget)); pintarVista(); } }, t ? "" : "A")));
+  pintarVista();
+  const nDentro = contarCarpetas(c.hijos);
+  const aHijas = el("input", { type: "checkbox" });
+  const ok = await dialogo("Icono y color", el("div", { class: "aspecto" },
+    vista,
+    sugeridos.length ? [el("h4", { text: `Sugeridos para «${c.nombre}»` }), el("div", { class: "aspecto-iconos" }, sugeridos.map(botonIcono))] : null,
+    el("h4", { text: "Todos los iconos" }),
+    el("div", { class: "aspecto-iconos" }, botonIcono("")),
+    GRUPOS_ICONOS.map(([titulo, lista]) => [el("small", { class: "meta", text: titulo }), el("div", { class: "aspecto-iconos" }, lista.map(botonIcono))]),
+    nDentro ? el("label", { class: "aspecto-hijas" }, aHijas, ` Usar este icono también en las ${nDentro} carpeta${nDentro === 1 ? "" : "s"} de dentro`) : null,
+    el("h4", { text: "Color" }), colores,
+    el("p", { class: "meta", text: "El color se aplica a esta carpeta y a todo lo que tiene dentro." })),
+    [{ texto: "Cancelar", valor: false }, { texto: "Aplicar", valor: true, clase: "principal" }]);
+  if (!ok) return false;
+  const ponIcono = (n) => { if (icono) n.icono = icono; else delete n.icono; };
+  let cambiado = icono !== (c.icono || "") || color !== (c.color || "");
+  ponIcono(c);
+  if (color) c.color = color; else delete c.color;
+  if (aHijas.checked) {
+    const bajar = (l) => l.forEach((h) => { if ((h.icono || "") !== icono) cambiado = true; ponIcono(h); bajar(h.hijos); });
+    bajar(c.hijos);
+  }
+  return cambiado;
+}
+
+// ===== Norma de escritura: solo la primera letra en mayúscula (siglas y nombres propios aparte) =====
+const SIGLAS = new Set(["RRHH", "RR.HH.", "IT", "IVA", "IRPF", "PRL", "TPV", "PMS", "OTA", "OTAS", "CRM", "ERP", "SEO", "SEM", "SAT", "PDF", "KPI", "KPIS", "ISO", "APPCC",
+  "LOPD", "RGPD", "DNI", "NIE", "NIF", "CIF", "AEAT", "BOE", "UE", "SL", "SLU", "FAQ", "QR", "TV", "WC", "PC", "CV", "EPI", "EPIS", "SEPA", "IBAN", "B2B", "B2C", "MICE",
+  "F&B", "A&B", "CEO", "CFO", "COO", "CTO", "VIP", "PVP", "IPC", "IBI", "IAE", "ITV", "ONG", "SII", "TC1", "TC2", "USB", "GDS", "RevPAR", "ADR", "SPA", "AA.VV."]);
+const SIGLAS_MAY = new Map([...SIGLAS].map((x) => [x.toUpperCase(), x]));
+const PROPIOS = Object.fromEntries(["Valencia", "Denia", "Dénia", "Alicante", "Madrid", "Barcelona", "España", "Europa", "Booking", "Expedia", "Airbnb", "Tripadvisor",
+  "Google", "Microsoft", "Teams", "SharePoint", "OneDrive", "Outlook", "Excel", "PowerPoint", "WhatsApp", "Instagram", "Facebook", "LinkedIn", "TikTok", "YouTube",
+  "Sweet", "Rooms", "Navidad", "Semana Santa", "Fallas", "Hacienda", "Seguridad Social"].map((x) => [x.toLocaleLowerCase("es"), x]));
+const ROMANOS = /^(I{1,3}|IV|V|VI{1,3}|IX|X{1,3})$/;
+function nombreSegunNorma(nombre) {
+  const partes = nombre.trim().replace(/\s+/g, " ").split(/([\s\/\-–_,()·+:]+)/);
+  let primera = true;
+  let r = partes.map((p) => {
+    if (!p || /^[\s\/\-–_,()·+:]+$/.test(p)) return p;
+    const may = p.toLocaleUpperCase("es"), min = p.toLocaleLowerCase("es");
+    let v;
+    if (SIGLAS_MAY.has(may)) v = SIGLAS_MAY.get(may);
+    else if (/\d/.test(p)) v = p; // T1, 2025, A3…
+    else if (ROMANOS.test(p) && !primera) v = p;
+    else if (PROPIOS[min]) v = PROPIOS[min];
+    else v = min;
+    if (primera && /\p{L}/u.test(v)) {
+      primera = false;
+      if (v === min) v = v.charAt(0).toLocaleUpperCase("es") + v.slice(1);
+    }
+    return v;
+  }).join("");
+  r = r.replace(/sweet hoteles/gi, "Sweet Hoteles").replace(/semana santa/gi, "Semana Santa").replace(/seguridad social/gi, "Seguridad Social");
+  return r;
+}
+const cumpleNorma = (c) => c.normaOk === c.nombre || nombreSegunNorma(c.nombre) === c.nombre;
 
 // Animaciones del editor: carpetas recién creadas y movidas
 const animar = { nuevas: new Set(), destellos: new Set() };
@@ -1958,7 +2068,7 @@ function abrirConversacion(carpeta, ctx, inicio = {}) {
             () => { editandoNota = false; pintar(); }, "Guardar nota")
         : el("div", { class: "texto" + (carpeta.descripcion ? "" : " meta"), text: carpeta.descripcion || "Sin nota." })) : null;
     cuerpo.replaceChildren(
-      el("div", { class: "cabecera-dlg" }, el("h2", { text: carpeta ? `${iconoCarpeta(carpeta.nombre, false)} ${carpeta.nombre}` : "💬 Comentarios generales" }),
+      el("div", { class: "cabecera-dlg" }, el("h2", { text: carpeta ? `${iconoDe(carpeta, false)} ${carpeta.nombre}` : "💬 Comentarios generales" }),
         el("button", { type: "button", class: "cerrar", "aria-label": "Cerrar", onclick: () => dlg.close() }, "✕")),
       nota,
       el("h3", { text: "💬 Comentarios" }),
@@ -2066,7 +2176,7 @@ function edificio(c, opts) {
 
   const rPropias = sumaReacciones(c, opts.reacciones, true);
   fachada.append(el("div", { class: "cartel", style: `--i:${visibles.length + desplazamiento + 1}` },
-    el("span", { class: "cartel-icono", text: iconoCarpeta(c.nombre, false) }),
+    el("span", { class: "cartel-icono", text: iconoDe(c, false) }),
     el("span", { class: "cartel-nombre", text: c.nombre })));
 
   ed.append(...[
@@ -2209,11 +2319,11 @@ function objeto(c, opts) {
     dibujo = el("div", { class: "d-estanteria" }, baldas.reverse().map((b) => el("div", { class: "balda" },
       b.map((h, k) => el("span", { class: "lomo", title: h.nombre, style: `background:${COLORES_LOMO[(k + h.nombre.length) % COLORES_LOMO.length]};height:${18 + (h.nombre.length * 7) % 10}px` })))));
   } else {
-    dibujo = el("div", { class: "d-carpeta" }, el("span", { text: iconoCarpeta(c.nombre, false) }));
+    dibujo = el("div", { class: "d-carpeta" }, el("span", { text: iconoDe(c, false) }));
   }
   o.append(dibujo,
     opts.prof !== undefined ? insigniaTeams(c, opts.prof, opts.rutaTeams) : null,
-    el("span", { class: "rotulo" }, nivel < 5 ? el("span", { class: "rotulo-icono", text: iconoCarpeta(c.nombre, false) }) : null, c.nombre),
+    el("span", { class: "rotulo" }, nivel < 5 ? el("span", { class: "rotulo-icono", text: iconoDe(c, false) }) : null, c.nombre),
     el("span", { class: "tipo", text: N.emoji + " " + N.nombre }));
   if (opts.reacciones && opts.alReaccionar) o.append(chipsReaccion(c, opts));
   else { const ins = insigniaReacciones(c, opts); if (ins) o.append(ins); }
@@ -2235,6 +2345,7 @@ function objeto(c, opts) {
     o.append(el("div", { class: "herramientas" },
       herr("＋", `Crear una carpeta dentro de «${c.nombre}»`, () => E.crear(c), "mas-obj"),
       herr("✎", "Renombrar", () => E.renombrar(c)),
+      E.aspecto ? herr("🎨", "Icono y color", () => E.aspecto(c)) : null,
       herr("📝", c.descripcion ? "Editar la nota" : "Añadir una nota", () => E.nota(c)),
       opts.alAbrirCarpeta ? herr("💬", "Comentarios", () => opts.alAbrirCarpeta(c)) : null,
       herr(vertical ? "▲" : "◀", vertical ? "Subir (antes en el árbol)" : "Mover antes (a la izquierda)", () => E.mover(c, -1)),
@@ -2271,7 +2382,7 @@ function escena(lista, opts) {
   let bandera = null, maxBien = 0;
   if (opts.reacciones) for (const c of lista) { const b = sumaReacciones(c, opts.reacciones).bien; if (b > maxBien) { maxBien = b; bandera = c.id; } }
   const objs = lista.map((c, i) => {
-    const o = objeto(c, { ...opts, vertical: max === 4, tono: opts.tonoFijo || tonoRaiz(i), bandera: c.id === bandera && niv(c) === 5 });
+    const o = objeto(c, { ...opts, vertical: max === 4, tono: c.color || opts.tonoFijo || tonoRaiz(i), bandera: c.id === bandera && niv(c) === 5 });
     if (c.id === bandera && niv(c) < 5) o.prepend(el("span", { class: "bandera-mini", title: "La que más gusta", text: "🚩" }));
     const numPiso = lista.length - 1 - i; // como en el árbol: la primera arriba, la última en la planta baja
     return max === 4 ? el("div", { class: "piso" }, el("span", { class: "num-piso", text: numPiso === 0 ? "PB" : "P" + numPiso }), o,
@@ -2306,7 +2417,7 @@ function vistaCiudad(arbol, opts) {
     estado.ruta = estado.ruta.filter((id, i) => buscar(arbol, id) && (i === 0 || buscar(arbol, estado.ruta[i - 1]).nodo.hijos.some((h) => h.id === id)));
     const nodos = estado.ruta.map((id) => buscar(arbol, id).nodo);
     const lista = nodos.length ? nodos[nodos.length - 1].hijos : arbol;
-    const tono = nodos.length ? tonoRaiz(arbol.findIndex((x) => x.id === nodos[0].id)) : null;
+    const tono = nodos.length ? ([...nodos].reverse().find((n) => n.color) || {}).color || tonoRaiz(arbol.findIndex((x) => x.id === nodos[0].id)) : null;
     const actual = nodos[nodos.length - 1];
     // Nivel con el que se ve cada paso: lo que está dentro de algo siempre es más pequeño que su contenedor
     const efectivos = [];
@@ -2391,7 +2502,7 @@ function ciudadComparada(arbolA, arbolB, marcasA, marcasB, titA, titB) {
   claves.forEach((k, i) => {
     const a = arbolA.find((c) => clave(c) === k), b = arbolB.find((c) => clave(c) === k);
     const hueco = () => el("div", { class: "solar", title: "Hueco: esto no existe en esta propuesta" }, el("span", { text: "🚧" }));
-    const col = (x, marcas) => x ? objeto(x, { tono: tonoRaiz(i), marcas }) : hueco();
+    const col = (x, marcas) => x ? objeto(x, { tono: x.color || tonoRaiz(i), marcas }) : hueco();
     filaA.append(el("div", { class: "parcela" }, col(a, marcasA)));
     filaB.append(el("div", { class: "parcela" }, col(b, marcasB)));
   });
@@ -2409,11 +2520,12 @@ function arbolLectura(lista, cerradas, opts = {}, nivel = 0, ruta = "") {
   lista.forEach((c, i) => {
     const tieneHijos = c.hijos.length > 0;
     const abierta = !cerradas.has(c.id);
-    const li = el("li", nivel === 0 ? { style: "--tono:" + tonoRaiz(i) } : {});
+    const tonoLi = c.color || (nivel === 0 ? tonoRaiz(i) : null);
+    const li = el("li", tonoLi ? { style: "--tono:" + tonoLi } : {});
     const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), "aria-label": abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶",
       onclick: () => { if (abierta) cerradas.add(c.id); else cerradas.delete(c.id); opts.repintar ? opts.repintar() : null; } });
     li.append(el("div", { class: "fila" + (opts.marcas && opts.marcas.get(c.id) ? " " + opts.marcas.get(c.id) : ""), "data-id": c.id },
-      caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }),
+      caret, el("span", { class: "icono", text: iconoDe(c, abierta && tieneHijos) }),
       opts.alElegir ? el("button", { type: "button", class: "nombre ir-mundo", title: "Verla en el mundo", text: c.nombre, onclick: () => opts.alElegir(c) })
         : el("span", { class: "nombre", style: "cursor:default", text: c.nombre }),
       insigniaTeams(c, nivel, ruta),
@@ -2760,7 +2872,7 @@ async function gestionarPlantillas() {
 }
 
 // Copia profunda con ids nuevos (para duplicar o insertar plantillas)
-function copiaNueva(lista) { return lista.map((c) => ({ id: nuevoId(), nombre: c.nombre, descripcion: c.descripcion || "", hijos: copiaNueva(c.hijos || []) })); }
+function copiaNueva(lista) { return lista.map((c) => ({ id: nuevoId(), nombre: c.nombre, descripcion: c.descripcion || "", ...extras(c), hijos: copiaNueva(c.hijos || []) })); }
 
 // Añade a "destino" las carpetas de "origen" que falten (por nombre), mezclando su contenido
 function fusionar(destino, origen) {
@@ -2861,6 +2973,7 @@ async function vistaEditor(id) {
   if (!hist) { hist = { pasado: [], futuro: [], actual: JSON.stringify(arbol) }; historias.set(editor, hist); }
   const btnDeshacer = el("button", { type: "button", title: "Deshacer el último cambio (Ctrl+Z)", "aria-label": "Deshacer", onclick: () => deshacer() }, "↶ Deshacer");
   const btnRehacer = el("button", { type: "button", title: "Rehacer (Ctrl+Y)", "aria-label": "Rehacer", onclick: () => rehacer() }, "↷");
+  const botonNorma = el("button", { type: "button", class: "norma-todas", style: "display:none", title: "Norma de las carpetas: solo la primera letra en mayúscula. Corrige todas las que no la cumplen (se puede deshacer)." });
   function anotarHistoria() {
     const ahora = JSON.stringify(arbol);
     if (ahora === hist.actual) return;
@@ -2953,6 +3066,7 @@ async function vistaEditor(id) {
   }
   const editarMundo = {
     crear: crearDesdeMundo,
+    async aspecto(c) { if (await elegirAspecto(c)) { animar.destellos.add(c.id); cambio(); } },
     nota: (c) => abrirConversacion(c, conversacionEd, { editarNota: true }),
     async renombrar(c) {
       const nombre = await pedirTexto("Renombrar carpeta", null, c.nombre, "Guardar");
@@ -3044,7 +3158,8 @@ async function vistaEditor(id) {
 
     const caret = el("button", { class: "caret" + (tieneHijos ? "" : " oculto"), title: abierta ? "Plegar" : "Desplegar", text: abierta ? "▼" : "▶",
       onclick: () => { abierta ? cerradasEditor.add(c.id) : cerradasEditor.delete(c.id); pintar(); } });
-    f.append(caret, el("span", { class: "icono", text: iconoCarpeta(c.nombre, abierta && tieneHijos) }));
+    f.append(caret, el("button", { type: "button", class: "icono elegir-icono", title: "Cambiar icono y color", "aria-label": "Cambiar icono y color de " + c.nombre, text: iconoDe(c, abierta && tieneHijos),
+      onclick: async () => { if (await elegirAspecto(c)) { animar.destellos.add(c.id); cambio(); } } }));
 
     if (editandoId === c.id) {
       const inp = el("input", { type: "text", maxlength: "120", value: c.nombre, "aria-label": "Nombre de la carpeta" });
@@ -3063,6 +3178,13 @@ async function vistaEditor(id) {
     } else {
       f.append(el("span", { class: "nombre", title: "Haz clic para renombrar", text: c.nombre, onclick: () => { editandoId = c.id; pintar(); } }));
       f.append(insigniaTeams(c, info.prof, info.ruta));
+      if (!cumpleNorma(c)) {
+        const propuesto = nombreSegunNorma(c.nombre);
+        f.append(el("span", { class: "norma" },
+          el("button", { type: "button", class: "norma-aplicar", title: "Norma de las carpetas: solo la primera letra en mayúscula (las siglas como RRHH o IVA y los nombres propios se quedan). Pulsa para cambiarlo.",
+            onclick: () => { c.nombre = propuesto; animar.destellos.add(c.id); cambio(); } }, "Aa → ", el("b", { text: propuesto })),
+          el("button", { type: "button", class: "norma-dejar", title: "Dejarlo como está", "aria-label": "Dejar el nombre como está", onclick: () => { c.normaOk = c.nombre; cambio(); } }, "✕")));
+      }
       f.append(c.descripcion ? el("span", { class: "desc", title: c.descripcion, text: "— " + c.descripcion }) : el("span", { class: "desc" }));
       const marcas = marcasCarpeta(c, optsComentarios, false);
       if (marcas) f.append(...marcas);
@@ -3082,6 +3204,7 @@ async function vistaEditor(id) {
       }),
       accion("▦", "Plantillas", () => menuPlantillas(c)),
       accion("✎", "Renombrar", () => { editandoId = c.id; pintar(); }),
+      accion("🎨", "Icono y color", async () => { if (await elegirAspecto(c)) { animar.destellos.add(c.id); cambio(); } }),
       accion("📝", "Nota del autor", () => editarDescripcion(c, cambio)),
       accion("💬", "Comentarios", () => optsComentarios.alAbrirCarpeta(c)),
       accion("↑", "Subir", () => ops.subir(arbol, c.id) && (animar.destellos.add(c.id), cambio())),
@@ -3127,7 +3250,8 @@ async function vistaEditor(id) {
   function lista(nodos, prof = 0, ruta = "") {
     const ul = el("ul", { class: "arbol" });
     for (const [i, c] of nodos.entries()) {
-      const li = el("li", nodos === arbol ? { style: "--tono:" + tonoRaiz(i) } : {}, fila(c, { lista: nodos, prof, ruta }));
+      const tonoLi = c.color || (nodos === arbol ? tonoRaiz(i) : null);
+      const li = el("li", tonoLi ? { style: "--tono:" + tonoLi } : {}, fila(c, { lista: nodos, prof, ruta }));
       if (c.hijos.length && !cerradasEditor.has(c.id)) li.append(lista(c.hijos, prof + 1, ruta ? ruta + "/" + c.nombre : c.nombre));
       ul.append(li);
     }
@@ -3156,6 +3280,12 @@ async function vistaEditor(id) {
         vistaCiudad(arbol, { estado: estadoPrevia, crecidos, recientes, editar: editarMundo, ...optsComentarios }));
     } else previa.replaceChildren();
     contador.textContent = contarCarpetas(arbol) + " carpetas";
+    const fuera = [];
+    const revisar = (l) => l.forEach((c) => { if (!cumpleNorma(c)) fuera.push(c); revisar(c.hijos); });
+    revisar(arbol);
+    botonNorma.style.display = fuera.length ? "" : "none";
+    botonNorma.textContent = `Aa Corregir mayúsculas (${fuera.length})`;
+    botonNorma.onclick = () => { fuera.forEach((c) => { c.nombre = nombreSegunNorma(c.nombre); animar.destellos.add(c.id); }); cambio(); aviso(`${fuera.length} nombre${fuera.length === 1 ? "" : "s"} corregido${fuera.length === 1 ? "" : "s"}`); };
     btnDeshacer.disabled = !hist.pasado.length; btnRehacer.disabled = !hist.futuro.length;
     panel.replaceChildren(
       arbol.length ? lista(arbol) : el("div", { class: "vacio" },
@@ -3229,6 +3359,7 @@ async function vistaEditor(id) {
       el("button", { onclick: () => nuevaDesdePlantilla(arbol, null) }, "＋ Desde plantilla"),
       practica ? null : el("button", { onclick: gestionarPlantillas }, "Mis plantillas"),
       el("span", { class: "grupo-deshacer", "data-tour": "deshacer" }, btnDeshacer, btnRehacer),
+      botonNorma,
       el("button", { onclick: (ev) => {
         const on = localStorage.getItem("dc_previa") !== "1";
         localStorage.setItem("dc_previa", on ? "1" : "0");
@@ -3310,7 +3441,7 @@ const PASOS = {
   ] : []).concat([
     { en: '[data-tour="campos"]', titulo: "Título y explicación", texto: "Ponle un nombre claro y cuenta qué cambias y por qué. Así es más fácil que la voten." },
     { en: '[data-tour="carpeta-principal"]', titulo: "＋ Añade carpetas", texto: "«＋ Carpeta principal» crea un equipo nuevo. «＋ Desde plantilla» trae estructuras ya hechas." },
-    { en: ".columna-arbol .fila", titulo: "Cada carpeta", texto: "Clic en el nombre para renombrar. Pasa el ratón para ver sus herramientas: ＋ subcarpeta, ⧉ duplicar, 📝 nota, flechas para mover y 🗑 eliminar. También puedes arrastrarla sobre otra." },
+    { en: ".columna-arbol .fila", titulo: "Cada carpeta", texto: "Clic en el nombre para renombrar y en el icono para elegir icono y color. Pasa el ratón para ver sus herramientas: ＋ subcarpeta, ⧉ duplicar, 📝 nota, flechas para mover y 🗑 eliminar. Si un nombre no sigue la norma de mayúsculas, te sugiere cómo escribirlo." },
     { en: '[data-tour="deshacer"]', titulo: "↶ ¿Te equivocaste?", texto: "Deshaz y rehaz lo que quieras, también con Ctrl+Z y Ctrl+Y." },
     { en: '[data-tour="previa"]', titulo: "🌍 Vista previa", texto: "Enseña el mundo al lado mientras editas. Desde ahí también puedes crear, mover y renombrar." },
     { en: '[data-tour="guardar"]', titulo: editor && editor.practica ? "Cuando quieras" : "💾 Guarda", texto: editor && editor.practica
@@ -3408,6 +3539,11 @@ const GUIAS = [
     "Ponle título y una explicación de qué cambias y por qué.",
     "Añade carpetas con «＋ Carpeta principal» y, dentro de cada una, con ＋. Clic en un nombre para renombrar; arrástralas para moverlas.",
     "«Guardar borrador» la deja solo para ti. «Guardar y publicar» la enseña a todos." ] },
+  { icono: "🎨", titulo: "Iconos, colores y cómo escribir los nombres", cuerpo: [
+    "Pulsa el icono de una carpeta (o 🎨) para elegir su icono y su color. Te sugiere iconos según el nombre, y puedes ponerle el mismo icono a todas las carpetas de dentro.",
+    "Norma de los nombres: solo la primera letra en mayúscula, el resto en minúsculas. Por ejemplo «Facturas de proveedores», no «FACTURAS DE PROVEEDORES».",
+    "Las siglas (RRHH, IVA, PRL…) y los nombres propios (Valencia, Sweet Rooms…) se quedan como van.",
+    "Si un nombre no cumple la norma, al lado sale la sugerencia «Aa → …»: púlsala para cambiarlo, o ✕ para dejarlo como está. «Aa Corregir mayúsculas» las arregla todas de una vez." ] },
   { icono: "↶", titulo: "Deshacer y atajos", cuerpo: [
     "↶ Deshacer y ↷ Rehacer en el editor, o Ctrl+Z y Ctrl+Y (⌘Z y ⌘⇧Z en Mac).",
     "Al renombrar: Intro guarda, Esc cancela.",
