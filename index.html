@@ -586,6 +586,9 @@
   button.principal { --canto-btn: var(--acento-osc); background: linear-gradient(#2b7a6b, var(--acento)); border-color: var(--acento-osc); color: #fff; }
   button.principal:hover { background: linear-gradient(#318676, #267163); }
   button.peligro { color: var(--peligro); }
+  /* Descargar: en latón para que destaque al lado del verde principal */
+  html:root button.boton-descargar { --canto-btn: #8a611a; background: linear-gradient(#cf9a35, var(--laton)); border-color: #8a611a; color: #fff; text-shadow: 0 1px 0 rgba(0,0,0,.18); }
+  html:root button.boton-descargar:hover { background: linear-gradient(#d9a53f, #c48d2b); }
   button.peligro:hover { --canto-btn: #d9a29e; background: #fff6f5; }
   button:disabled { box-shadow: none; }
   :where(.enlace, .reac, .caret, .acciones button, .herramientas button, .selector-vista button, .nota-btn, .com-btn, .cerrar, .obj-nuevo, .opciones button) { --alto: 0px; }
@@ -2692,6 +2695,11 @@ function descargarEstructura(boton, titulo, arbol) {
       bajarArchivo(base + ".csv", new Blob(["\ufeff" + filas.map((f) => f.map(csv).join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" }));
     }],
     ["📄", "Árbol en texto (.txt)", () => bajarArchivo(base + ".txt", new Blob([(titulo || "") + "\r\n\r\n" + arbolComoTexto(arbol).replace(/\n/g, "\r\n")], { type: "text/plain;charset=utf-8" }))],
+    "—",
+    ["📋", "Copiar el árbol como texto", async () => {
+      try { await navigator.clipboard.writeText((titulo || "") + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
+      catch { aviso("No se pudo copiar", true); }
+    }],
   ]);
 }
 
@@ -2805,12 +2813,7 @@ async function vistaPropuesta(id, silencioso) {
       selector,
       botonesArbol,
       botonGenerales,
-      el("span", { class: "derecha" },
-        el("button", { onclick: async () => {
-          try { await navigator.clipboard.writeText(p.titulo + "\n\n" + arbolComoTexto(arbol)); aviso("Estructura copiada como texto"); }
-          catch { aviso("No se pudo copiar", true); }
-        } }, "Copiar como texto"), " ",
-        el("button", { "aria-haspopup": "menu", onclick: (ev) => descargarEstructura(ev.currentTarget, p.titulo, arbol) }, "⬇ Descargar ▾"))),
+      el("button", { class: "derecha boton-descargar", "aria-haspopup": "menu", onclick: (ev) => descargarEstructura(ev.currentTarget, p.titulo, arbol) }, "⬇ Descargar ▾")),
     resumenReac,
     el("div", { style: "height:8px" }),
     panel);
@@ -3898,7 +3901,7 @@ const GUIAS = [
     "La campana 🔔 de arriba avisa cuando alguien publica una propuesta, comenta en una tuya, responde en un hilo donde escribiste o reacciona a tus carpetas o comentarios. El número rojo son los nuevos.",
     "Pulsa un aviso para ir a la propuesta: si era un comentario, se abre la conversación; si era una reacción, se señala la carpeta.",
     "Marca «Avisarme en el escritorio» para recibir también una notificación del ordenador mientras la web esté abierta en otra pestaña.",
-    "En una propuesta, «⬇ Descargar» baja las carpetas listas para usar (.zip: descomprímelo y tienes todas las carpetas vacías), una lista para Excel (.csv) o el árbol en texto." ] },
+    "En una propuesta, «⬇ Descargar» baja las carpetas listas para usar (.zip: descomprímelo y tienes todas las carpetas vacías), una lista para Excel (.csv) o el árbol en texto, y también copia el árbol para pegarlo en un correo." ] },
   { icono: "↶", titulo: "Deshacer y atajos", cuerpo: [
     "↶ Deshacer y ↷ Rehacer en el editor, o Ctrl+Z y Ctrl+Y (⌘Z y ⌘⇧Z en Mac).",
     "Al renombrar: Intro guarda, Esc cancela.",
@@ -3971,7 +3974,6 @@ const PISTAS = [
   [/^⇆ Comparar/, "Pon esta propuesta al lado de otra de la misma temática"],
   [/^Desplegar todo/, "Abre todas las carpetas del árbol"],
   [/^Plegar/, "Pliega los canales o todo el árbol"],
-  [/^Copiar como texto/, "Copia el árbol como texto para pegarlo en un correo o documento"],
   [/^⬇ Descargar/, "Descarga las carpetas listas para usar (.zip), una lista para Excel o el árbol en texto"],
   [/^💬 Comentarios generales/, "Comentarios sobre la propuesta entera"],
   [/^＋ Carpeta principal/, "Crea una carpeta de primer nivel (será un equipo de Teams)"],
