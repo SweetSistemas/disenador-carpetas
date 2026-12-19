@@ -8,6 +8,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📁</text></svg>">
+<script>
+// Tema claro / oscuro antes de pintar, para que no haya destello
+(function () {
+  var t = localStorage.getItem("dc_tema") || "sistema";
+  document.documentElement.dataset.tema = t === "sistema" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro") : t;
+})();
+</script>
 <style>
   :root {
     --fondo: #f6f5f2;
@@ -84,21 +91,21 @@
     border: 2px solid transparent; min-height: 34px;
   }
   .fila { transition: background .15s; }
-  .fila:hover { background: color-mix(in srgb, var(--tono, #2f6f62) 8%, white); }
+  .fila:hover { background: color-mix(in srgb, var(--tono, #2f6f62) 8%, var(--mezcla, white)); }
   .fila .caret { width: 20px; height: 20px; border: none; background: none; padding: 0; justify-content: center; color: var(--suave); font-size: 11px; flex: none; }
   .fila .caret.oculto { visibility: hidden; }
   .fila .icono { flex: none; width: 28px; height: 28px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
-    background: color-mix(in srgb, var(--tono, #2f6f62) 14%, white); font-size: 15px; transition: transform .15s; }
+    background: color-mix(in srgb, var(--tono, #2f6f62) 14%, var(--mezcla, white)); font-size: 15px; transition: transform .15s; }
   .fila:hover .icono { transform: scale(1.1) rotate(-4deg); }
   .panel > ul.arbol > li > .fila .nombre { font-weight: 700; color: color-mix(in srgb, var(--tono) 75%, black); }
   .fila.nueva { animation: aparecer .4s cubic-bezier(.2,.9,.3,1.3); }
   .fila.destello { animation: destello 1.1s ease-out; }
   .fila.saliendo { animation: desaparecer .22s ease-in forwards; pointer-events: none; }
   @keyframes aparecer { from { opacity: 0; transform: translateX(-12px) scale(.96); } }
-  @keyframes destello { 0% { background: color-mix(in srgb, var(--tono, #2f6f62) 35%, white); } 100% { background: transparent; } }
+  @keyframes destello { 0% { background: color-mix(in srgb, var(--tono, #2f6f62) 35%, var(--mezcla, white)); } 100% { background: transparent; } }
   @keyframes desaparecer { to { opacity: 0; transform: translateX(24px); } }
   .fila.drop-dentro { animation: latido .8s ease-in-out infinite; }
-  @keyframes latido { 50% { background: color-mix(in srgb, var(--acento) 22%, white); } }
+  @keyframes latido { 50% { background: color-mix(in srgb, var(--acento) 22%, var(--mezcla, white)); } }
   /* Reacciones por carpeta */
   .reacciones { display: inline-flex; gap: 4px; margin-left: auto; flex: none; }
   .reac { padding: 1px 7px; font-size: 12px; border-radius: 99px; gap: 3px; background: #f4f3f0; border-color: transparent; transition: transform .12s, opacity .15s; }
@@ -783,6 +790,74 @@
   .obj > .teams { margin-top: 2px; font-size: 10px; padding: 2px 6px; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
   .obj > .teams.t-compartida { background: rgba(255,255,255,.9); }
   .obj > .teams.con-aviso { box-shadow: inset 0 0 0 1.5px #d99a1e, 0 1px 2px rgba(0,0,0,.12); }
+
+  /* ===== Tema oscuro (claro / oscuro / el del sistema) ===== */
+  #tema { margin-left: auto; }
+  header #tema + .usuario { margin-left: 4px; }
+  @media (max-width: 1250px) { header .sub { display: none; } }
+  :root[data-tema="oscuro"] .panel > ul.arbol > li > .fila .nombre { color: color-mix(in srgb, var(--tono) 45%, white); }
+  .selector-tema { display: inline-flex; gap: 2px; padding: 2px; border-radius: 10px; background: var(--acento-claro); vertical-align: middle; }
+  .selector-tema button { --alto: 0px; padding: 3px 7px; font-size: 14px; border: 0; border-radius: 8px; background: transparent; box-shadow: none; line-height: 1.2; }
+  .selector-tema button:hover { background: var(--papel); }
+  .selector-tema button[aria-pressed="true"] { background: var(--papel); box-shadow: 0 1px 0 var(--canto); }
+  :root[data-tema="oscuro"] {
+    color-scheme: dark;
+    --fondo: #111a1b; --papel: #1a2426; --tinta: #e3ebe8; --suave: #98aca7; --borde: #2b393b; --canto: #0a1112;
+    --acento: #4fb39e; --acento-osc: #9ad9c8; --acento-claro: #1d3833; --laton: #d9a640; --laton-claro: #4a3a17;
+    --peligro: #ff8a80; --base: 0 4px 0 #0a1112; --mezcla: #1a2426;
+  }
+  :root[data-tema="oscuro"] .mundo { --mezcla: white; }
+  :root[data-tema="oscuro"] body { background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, .06) 1px, transparent 0); }
+  :root[data-tema="oscuro"] header { background: rgba(17, 26, 27, .86); }
+  :root[data-tema="oscuro"] header nav a:hover { background: #1f2c2e; }
+  :root[data-tema="oscuro"] button, :root[data-tema="oscuro"] .boton { background: linear-gradient(#233033, #1c2729); color: var(--tinta); border-color: #34464a; }
+  :root[data-tema="oscuro"] button:hover, :root[data-tema="oscuro"] .boton:hover { background: #283739; border-color: #46595c; }
+  :root[data-tema="oscuro"] button.principal { --canto-btn: #0b2c26; background: linear-gradient(#2f8a78, #24705f); border-color: #1b5a4d; color: #fff; }
+  :root[data-tema="oscuro"] button.peligro { color: var(--peligro); }
+  :root[data-tema="oscuro"] button.peligro:hover { --canto-btn: #5a2522; background: #2c1d1c; }
+  :root[data-tema="oscuro"] button.enlace { background: none; border: 0; box-shadow: none; }
+  :root[data-tema="oscuro"] .selector-tema button { background: transparent; border: 0; }
+  :root[data-tema="oscuro"] .selector-tema button[aria-pressed="true"], :root[data-tema="oscuro"] .selector-tema button:hover { background: var(--papel); }
+  :root[data-tema="oscuro"] input, :root[data-tema="oscuro"] textarea, :root[data-tema="oscuro"] select { background: #131c1e; color: var(--tinta); border-color: #34464a; }
+  :root[data-tema="oscuro"] dialog { background: var(--papel); color: var(--tinta); box-shadow: 0 0 0 1px #2b393b, 0 6px 0 #0a1112, 0 30px 70px rgba(0, 0, 0, .6); }
+  :root[data-tema="oscuro"] dialog::backdrop { background: rgba(0, 0, 0, .55); }
+  :root[data-tema="oscuro"] #aviso { background: #e3ebe8; color: #111a1b; }
+  :root[data-tema="oscuro"] #aviso.error { background: #5a2522; color: #fff; }
+  :root[data-tema="oscuro"] .tarjeta.podio-1 { border-color: #8a6d2c; box-shadow: 0 4px 0 #5e4a1d, 0 0 0 1px #8a6d2c inset; background: linear-gradient(#262316, var(--papel) 40%); }
+  :root[data-tema="oscuro"] .voto.votado { --canto-btn: #1b5a4d; background: linear-gradient(#21423b, var(--acento-claro)); border-color: var(--acento); }
+  :root[data-tema="oscuro"] .barra-votos { background: #263335; }
+  :root[data-tema="oscuro"] .selector-vista button.activo { background: var(--papel); color: var(--acento-osc); }
+  :root[data-tema="oscuro"] .reac { background: #24312f; color: var(--tinta); }
+  :root[data-tema="oscuro"] .etiqueta { background: #263335; color: var(--suave); }
+  :root[data-tema="oscuro"] .etiqueta.borrador { background: #3d3115; color: #f0c870; }
+  :root[data-tema="oscuro"] .etiqueta.cambio { background: #3b2120; color: var(--peligro); }
+  :root[data-tema="oscuro"] .etiqueta.tematica { background: #1d3833; color: var(--acento-osc); }
+  :root[data-tema="oscuro"] .fila .nivel { background: #263335; }
+  :root[data-tema="oscuro"] .fila.solo-a, :root[data-tema="oscuro"] .leyenda .la::before { background: #3a2a17; }
+  :root[data-tema="oscuro"] .fila.solo-b, :root[data-tema="oscuro"] .leyenda .lb::before { background: #1b2a3e; }
+  :root[data-tema="oscuro"] .leyenda .lc::before { background: #263335; }
+  :root[data-tema="oscuro"] .nota-btn { background: #3d3612; }
+  :root[data-tema="oscuro"] .com-btn, :root[data-tema="oscuro"] .insignia-com, :root[data-tema="oscuro"] .con-abiertos { background: #1c2b40; color: #a9c6f0; }
+  :root[data-tema="oscuro"] .insignia-com.nuevos { background: #3d6bb0; color: #fff; }
+  :root[data-tema="oscuro"] .com-btn.vacio-com { background: #24312f; }
+  :root[data-tema="oscuro"] .nota-autor { background: #2e2a14; border-color: #5a5020; }
+  :root[data-tema="oscuro"] .selector-emoji { background: var(--papel); }
+  :root[data-tema="oscuro"] .selector-emoji .mas-emo { background: #24312f; }
+  :root[data-tema="oscuro"] .tarjeta-tematica .icono-tematica { background: linear-gradient(160deg, #24312f, #1a2426); box-shadow: 0 4px 0 #0a1112; }
+  :root[data-tema="oscuro"] .mini-propuesta { background: #162022; }
+  :root[data-tema="oscuro"] .mini-propuesta.abierta { background: var(--papel); box-shadow: 0 3px 0 #0a1112; }
+  :root[data-tema="oscuro"] button.desplegar.activo { background: #21423b; }
+  :root[data-tema="oscuro"] .teams.t-equipo { background: #2c2750; color: #c4bcff; }
+  :root[data-tema="oscuro"] .teams.t-canal { background: #17324a; color: #9ccbf2; }
+  :root[data-tema="oscuro"] .teams.t-compartida { background: #2a2f2a; color: #c0c3b5; }
+  :root[data-tema="oscuro"] .mundo .teams.t-equipo { background: #e9e6fb; color: #4b3fa6; }
+  :root[data-tema="oscuro"] .mundo .teams.t-canal { background: #e2f0fb; color: #22609a; }
+  :root[data-tema="oscuro"] .mundo .teams.t-compartida { background: rgba(255,255,255,.9); color: #6b6b5f; }
+  :root[data-tema="oscuro"] .mundo .reac { background: rgba(255,255,255,.9); color: #1b2b2f; }
+  :root[data-tema="oscuro"] .mundo { color: #1b2b2f; }
+  :root[data-tema="oscuro"] .mundo button.reac, :root[data-tema="oscuro"] .mundo .herramientas button { background: #f2f0ec; color: #1b2b2f; border-color: transparent; }
+  :root[data-tema="oscuro"] .mundo .herramientas { background: #fff; }
+  :root[data-tema="oscuro"] .mundo .herramientas .mas-obj { background: #22675a; color: #fff; }
 </style>
 </head>
 <body>
@@ -790,6 +865,7 @@
   <a class="marca" href="#/">📁 Diseñador de Carpetas</a>
   <span class="sub">Propón y vota cómo organizamos nuestros archivos</span>
   <nav id="menu"></nav>
+  <span id="tema"></span>
   <span class="usuario" id="usuario"></span>
 </header>
 <main id="app"><p class="cargando">Cargando…</p></main>
@@ -914,6 +990,29 @@ async function salir() {
   location.hash = "#/";
   enrutar();
 }
+
+// ===== Tema: claro, oscuro o el del sistema (por defecto) =====
+const TEMAS = [
+  { clave: "claro", icono: "☀️", texto: "Claro" },
+  { clave: "oscuro", icono: "🌙", texto: "Oscuro" },
+  { clave: "sistema", icono: "🖥️", texto: "Como el sistema" },
+];
+const mediaOscuro = matchMedia("(prefers-color-scheme: dark)");
+function temaElegido() { return localStorage.getItem("dc_tema") || "sistema"; }
+function aplicarTema() {
+  const t = temaElegido();
+  document.documentElement.dataset.tema = t === "sistema" ? (mediaOscuro.matches ? "oscuro" : "claro") : t;
+  pintarSelectorTema();
+}
+function pintarSelectorTema() {
+  const caja = $("#tema");
+  if (!caja) return;
+  const t = temaElegido();
+  caja.replaceChildren(el("span", { class: "selector-tema", role: "group", "aria-label": "Tema de la web" },
+    TEMAS.map((x) => el("button", { type: "button", title: "Tema: " + x.texto, "aria-label": "Tema " + x.texto, "aria-pressed": String(t === x.clave),
+      onclick: () => { localStorage.setItem("dc_tema", x.clave); aplicarTema(); } }, x.icono))));
+}
+mediaOscuro.addEventListener("change", () => { if (temaElegido() === "sistema") aplicarTema(); });
 
 function pintarCabecera() {
   const menu = $("#menu"), u = $("#usuario");
@@ -2936,6 +3035,7 @@ async function arrancar() {
   }
   enrutar();
 }
+pintarSelectorTema();
 arrancar();
 </script>
 </body>
